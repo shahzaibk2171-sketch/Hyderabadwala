@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyderabadwala — Civic Issue Reporting for Hyderabad, Pakistan</title>
+  <meta name="description" content="Report, verify, and track civic infrastructure & sanitation issues across Hyderabad, Pakistan with AI photo verification and live mapping." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            civic: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    .leaflet-container {
+      font-family: 'Inter', system-ui, sans-serif;
+      z-index: 10;
+    }
+    .civic-pin-wrapper {
+      background: transparent;
+      border: none;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.75; }
+      70% { transform: scale(1.65); opacity: 0; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .pin-pulse {
+      animation: pulseRing 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    .card-highlight {
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.45);
+      transition: box-shadow 0.4s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Top Navigation -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-civic-600 to-civic-800 flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"></path>
+            <circle cx="12" cy="11" r="2.5" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 truncate">Hyderabadwala</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-civic-50 text-civic-700 border border-civic-200">
+              HYD • PK
+            </span>
+          </div>
+          <p id="navSubtitle" class="text-xs text-slate-500 truncate hidden sm:block">Civic Action &amp; Issue Tracker</p>
+        </div>
+      </div>
+
+      <!-- Actions: Language Toggle + Refresh + Report Issue -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button
+          id="langToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 transition cursor-pointer"
+          title="Switch Language"
+        >
+          <span class="w-2 h-2 rounded-full bg-civic-600"></span>
+          <span id="langToggleLabel">Roman Urdu</span>
+        </button>
+
+        <button
+          id="refreshBtn"
+          type="button"
+          class="hidden sm:inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition cursor-pointer"
+          title="Refresh Reports"
+          aria-label="Refresh Reports"
+        >
+          <svg id="refreshIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+
+        <button
+          id="openReportModalBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-civic-700 hover:bg-civic-800 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm shadow-civic-700/20 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span id="reportBtnLabel">Report Issue</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Hero / City Stats Row -->
+    <section aria-label="City Statistics">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- Total Reports -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex items-center justify-between">
+          <div>
+            <p id="statTotalLabel" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Reports</p>
+            <p id="statTotal" class="mt-1 text-3xl font-display font-extrabold text-slate-900">0</p>
+            <p id="statTotalSub" class="mt-0.5 text-xs text-slate-500">Logged across Hyderabad</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Community Verified -->
+        <div class="bg-white rounded-2xl border border-amber-200/80 p-4 sm:p-5 shadow-sm flex items-center justify-between">
+          <div>
+            <p id="statVerifiedLabel" class="text-xs font-semibold uppercase tracking-wider text-amber-700">Community Verified</p>
+            <p id="statVerified" class="mt-1 text-3xl font-display font-extrabold text-amber-600">0</p>
+            <p id="statVerifiedSub" class="mt-0.5 text-xs text-slate-500">3+ citizen confirmations</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <polyline points="9 12 11 14 15 10"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Resolved Issues -->
+        <div class="bg-white rounded-2xl border border-emerald-200/80 p-4 sm:p-5 shadow-sm flex items-center justify-between">
+          <div>
+            <p id="statResolvedLabel" class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Resolved Issues</p>
+            <p id="statResolved" class="mt-1 text-3xl font-display font-extrabold text-emerald-600">0</p>
+            <p id="statResolvedSub" class="mt-0.5 text-xs text-slate-500">Fixed with After photo</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filters Bar -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+          <!-- Zone Filter -->
+          <div>
+            <label for="zoneFilter" id="zoneFilterLabel" class="block text-xs font-semibold text-slate-600 mb-1">Hyderabad Zone</label>
+            <select id="zoneFilter" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600">
+              <option value="ALL">All Zones</option>
+              <option value="Latifabad">Latifabad</option>
+              <option value="Qasimabad">Qasimabad</option>
+              <option value="Hyderabad City">Hyderabad City</option>
+              <option value="Hirabad">Hirabad</option>
+              <option value="Cantt">Cantt</option>
+              <option value="Kotri / Jamshoro">Kotri / Jamshoro</option>
+            </select>
+          </div>
+
+          <!-- Category Filter -->
+          <div>
+            <label for="categoryFilter" id="categoryFilterLabel" class="block text-xs font-semibold text-slate-600 mb-1">Issue Category</label>
+            <select id="categoryFilter" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600">
+              <option value="ALL">All Categories</option>
+              <option value="Open Gutter">Open Gutter</option>
+              <option value="Broken Road">Broken Road</option>
+              <option value="Garbage Pile">Garbage Pile</option>
+              <option value="Sewerage Overflow">Sewerage Overflow</option>
+              <option value="Broken Street Light">Broken Street Light</option>
+              <option value="Water Leakage">Water Leakage</option>
+            </select>
+          </div>
+
+          <!-- Status Filter -->
+          <div>
+            <label for="statusFilter" id="statusFilterLabel" class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+            <select id="statusFilter" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600">
+              <option value="ALL">All Statuses</option>
+              <option value="Open">Open</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-end justify-between lg:justify-end gap-2 pt-1 lg:pt-5">
+          <span id="feedCountBadge" class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">
+            0 issues shown
+          </span>
+          <button
+            id="clearFiltersBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-600 transition cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Map + Feed Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left: Live Hyderabad Map -->
+      <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-3">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <h2 id="mapTitle" class="font-display font-bold text-sm sm:text-base text-slate-900">Live Hyderabad Map</h2>
+            </div>
+            <button
+              id="recenterMapBtn"
+              type="button"
+              class="text-xs font-semibold text-civic-700 hover:text-civic-800 bg-civic-50 hover:bg-civic-100 px-2.5 py-1 rounded-lg transition cursor-pointer"
+            >
+              Recenter
+            </button>
+          </div>
+
+          <div class="relative">
+            <div id="hyderabadMap" class="w-full h-[360px] sm:h-[420px] lg:h-[540px]"></div>
+
+            <!-- Legend Overlay -->
+            <div class="absolute bottom-3 left-3 z-[400] bg-white/95 backdrop-blur px-3 py-2 rounded-xl border border-slate-200 shadow-md flex items-center gap-3 text-[11px] font-semibold text-slate-700">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                <span id="legendOpen">Open</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <span id="legendConfirmed">Confirmed</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span id="legendResolved">Resolved</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Civic Issues Feed -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 id="feedTitle" class="font-display font-bold text-lg text-slate-900">Community Issue Feed</h2>
+          <p id="feedHint" class="text-xs text-slate-500">Tap Confirm (+1) to verify local issues</p>
+        </div>
+
+        <!-- Loading State -->
+        <div id="feedLoading" class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+          <div class="inline-block w-8 h-8 border-4 border-civic-200 border-t-civic-700 rounded-full animate-spin"></div>
+          <p id="loadingText" class="text-sm font-medium text-slate-600">Loading Hyderabad civic reports...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="feedEmpty" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <h3 id="emptyTitle" class="font-display font-bold text-base text-slate-800">No matching civic issues</h3>
+          <p id="emptySub" class="text-sm text-slate-500 max-w-md mx-auto">Be the first citizen to report an infrastructure or sanitation issue in this zone.</p>
+          <button
+            type="button"
+            onclick="openReportModal()"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-civic-700 hover:bg-civic-800 text-white text-sm font-semibold transition cursor-pointer"
+          >
+            <span id="emptyCta">+ Report an Issue</span>
+          </button>
+        </div>
+
+        <!-- Feed Container -->
+        <div id="reportsFeed" class="space-y-4"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p id="footerCopy">Hyderabadwala • Built for citizens of Hyderabad, Sindh, Pakistan</p>
+      <p id="footerMeta">AI-verified civic reporting • OpenStreetMap &amp; Nominatim</p>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: REPORT ISSUE                                     -->
+  <!-- ========================================================= -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+        <!-- Modal Header -->
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+          <div>
+            <h3 id="modalReportTitle" class="font-display font-bold text-lg text-slate-900">Report a Civic Issue</h3>
+            <p id="modalReportSub" class="text-xs text-slate-500">Photo is AI-checked &amp; compressed automatically under 150KB</p>
+          </div>
+          <button id="closeReportModalBtn" type="button" class="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 transition cursor-pointer" aria-label="Close">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form id="reportForm" class="p-5 space-y-5">
+          <!-- Step 1: Photo Capture / Upload -->
+          <div class="space-y-2.5">
+            <label id="lblStepPhoto" class="block text-sm font-bold text-slate-800">1. Issue Photo *</label>
+            <div id="photoDropZone" class="border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-slate-50/70 text-center space-y-3">
+              <div id="photoButtonsWrap" class="flex flex-wrap items-center justify-center gap-2.5">
+                <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-civic-700 hover:bg-civic-800 text-white text-xs sm:text-sm font-semibold cursor-pointer shadow-sm transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <span id="lblTakeCamera">Take Photo (Camera)</span>
+                  <input id="reportPhotoInputCamera" type="file" accept="image/*" capture="environment" class="hidden" />
+                </label>
+
+                <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold cursor-pointer transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                  </svg>
+                  <span id="lblChooseFile">Upload from Device</span>
+                  <input id="reportPhotoInputFile" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+              <p id="photoCompressHint" class="text-xs text-slate-500">Auto-resized to max 800px &amp; compressed (&lt;150KB) before upload</p>
+
+              <!-- Preview -->
+              <div id="photoPreviewWrap" class="hidden space-y-2">
+                <div class="relative inline-block">
+                  <img id="photoPreviewImg" src="" alt="Preview" class="max-h-56 rounded-xl border border-slate-200 object-cover mx-auto shadow-sm" />
+                  <span id="photoSizeBadge" class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[11px] font-semibold"></span>
+                </div>
+                <div>
+                  <button id="retakePhotoBtn" type="button" class="text-xs font-semibold text-red-600 hover:text-red-700 underline cursor-pointer">
+                    Change / Retake Photo
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Rejection / Status Box -->
+          <div id="aiAlertBox" class="hidden rounded-xl border p-3.5 text-sm">
+            <p id="aiAlertTitle" class="font-bold"></p>
+            <p id="aiAlertMsg" class="mt-0.5 text-xs sm:text-sm"></p>
+          </div>
+
+          <!-- Step 2: GPS Location + Map Picker -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label id="lblStepLocation" class="block text-sm font-bold text-slate-800">2. Location (GPS / Map Pin) *</label>
+              <div class="flex items-center gap-2">
+                <button
+                  id="detectGpsBtn"
+                  type="button"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-civic-50 hover:bg-civic-100 text-civic-700 text-xs font-semibold border border-civic-200 transition cursor-pointer"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path>
+                  </svg>
+                  <span id="lblUseGps">Detect GPS</span>
+                </button>
+                <button
+                  id="togglePickerMapBtn"
+                  type="button"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition cursor-pointer"
+                >
+                  <span id="lblPickMap">Pick on Map</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="gpsStatusBadge" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 text-slate-600">
+              Detecting GPS coordinates...
+            </div>
+
+            <!-- Fallback Interactive Map Picker -->
+            <div id="pickerMapContainer" class="hidden rounded-xl overflow-hidden border border-slate-300">
+              <div class="bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-600 flex items-center justify-between">
+                <span id="lblPickerHint">Tap anywhere on the Hyderabad map or drag the pin</span>
+                <span id="pickerCoordsDisplay" class="font-mono text-slate-700">25.3960, 68.3578</span>
+              </div>
+              <div id="pickerMap" class="w-full h-52"></div>
+            </div>
+
+            <input type="hidden" id="reportLat" />
+            <input type="hidden" id="reportLng" />
+
+            <div>
+              <label for="reportAddress" id="lblStreetAddress" class="block text-xs font-semibold text-slate-600 mb-1">Street / Area Address (Auto-filled via Nominatim)</label>
+              <input
+                id="reportAddress"
+                type="text"
+                required
+                placeholder="e.g. Auto Bhan Road, Latifabad Unit 7, Hyderabad"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600"
+              />
+            </div>
+          </div>
+
+          <!-- Step 3: Zone & Category -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="reportZone" id="lblZoneSelect" class="block text-xs font-bold text-slate-700 mb-1">Hyderabad Zone *</label>
+              <select id="reportZone" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600">
+                <option value="Latifabad">Latifabad</option>
+                <option value="Qasimabad">Qasimabad</option>
+                <option value="Hyderabad City">Hyderabad City</option>
+                <option value="Hirabad">Hirabad</option>
+                <option value="Cantt">Cantt</option>
+                <option value="Kotri / Jamshoro">Kotri / Jamshoro</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="reportCategory" id="lblCategorySelect" class="block text-xs font-bold text-slate-700 mb-1">Category (AI auto-verifies)</label>
+              <select id="reportCategory" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600">
+                <option value="Open Gutter">Open Gutter</option>
+                <option value="Broken Road">Broken Road</option>
+                <option value="Garbage Pile">Garbage Pile</option>
+                <option value="Sewerage Overflow">Sewerage Overflow</option>
+                <option value="Broken Street Light">Broken Street Light</option>
+                <option value="Water Leakage">Water Leakage</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <div class="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+            <button
+              type="button"
+              onclick="closeReportModal()"
+              id="cancelReportBtn"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-700 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              id="submitReportBtn"
+              type="submit"
+              class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-civic-700 hover:bg-civic-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-bold shadow-sm transition cursor-pointer"
+            >
+              <span id="submitSpinner" class="hidden w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+              <span id="submitBtnText">Verify with AI &amp; Submit</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: MARK RESOLVED (UPLOAD AFTER PHOTO)               -->
+  <!-- ========================================================= -->
+  <div id="resolveModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/60">
+          <div>
+            <h3 id="modalResolveTitle" class="font-display font-bold text-base text-slate-900">Mark Issue Resolved</h3>
+            <p id="modalResolveSub" class="text-xs text-slate-600">Upload a clear "After" photo showing the fix</p>
+          </div>
+          <button id="closeResolveModalBtn" type="button" class="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 transition cursor-pointer" aria-label="Close">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form id="resolveForm" class="p-5 space-y-4">
+          <div id="resolveTargetMeta" class="text-xs font-semibold text-slate-700 bg-slate-100 rounded-xl px-3 py-2"></div>
+
+          <div class="border-2 border-dashed border-emerald-300 rounded-2xl p-4 bg-emerald-50/40 text-center space-y-3">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">
+                <span id="lblResolveCamera">Take After Photo</span>
+                <input id="resolvePhotoInputCamera" type="file" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer transition">
+                <span id="lblResolveFile">Upload File</span>
+                <input id="resolvePhotoInputFile" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+
+            <div id="resolvePreviewWrap" class="hidden space-y-2">
+              <div class="relative inline-block">
+                <img id="resolvePreviewImg" src="" alt="After Preview" class="max-h-48 rounded-xl border border-emerald-200 object-cover mx-auto" />
+                <span id="resolveSizeBadge" class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[11px] font-semibold"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onclick="closeResolveModal()"
+              id="cancelResolveBtn"
+              class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              id="submitResolveBtn"
+              type="submit"
+              disabled
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold transition cursor-pointer"
+            >
+              <span id="resolveSpinner" class="hidden w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+              <span id="resolveBtnText">Upload &amp; Mark Resolved</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION SCRIPT                                        -->
+  <!-- ========================================================= -->
+  <script>
+    // 1. Direct Supabase Initialization
+    const SUPABASE_URL = 'https://qhezsqaopvuiidqbhrbt.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_1AIp_EuB4RBRC2IMWGu0xg_GbgssANS';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const HYD_CENTER = [25.3960, 68.3578];
+    const HYD_ZONES = ['Latifabad', 'Qasimabad', 'Hyderabad City', 'Hirabad', 'Cantt', 'Kotri / Jamshoro'];
+    const ISSUE_CATEGORIES = [
+      'Open Gutter',
+      'Broken Road',
+      'Garbage Pile',
+      'Sewerage Overflow',
+      'Broken Street Light',
+      'Water Leakage'
+    ];
+
+    // App State
+    let currentLang = localStorage.getItem('hyderabadwala_lang') || 'en';
+    let allReports = [];
+    let mainMap = null;
+    let markersLayer = null;
+    let markerById = {};
+    let pickerMap = null;
+    let pickerMarker = null;
+
+    let compressedReportImage = null; // { blob, dataUrl, sizeKB }
+    let compressedResolveImage = null; // { blob, dataUrl, sizeKB }
+    let activeResolveReportId = null;
+
+    // 2. Bilingual Dictionary (English / Roman Urdu)
+    const I18N = {
+      en: {
+        langToggleLabel: 'Roman Urdu',
+        navSubtitle: 'Civic Action & Issue Tracker',
+        reportBtnLabel: 'Report Issue',
+        statTotalLabel: 'Total Reports',
+        statTotalSub: 'Logged across Hyderabad',
+        statVerifiedLabel: 'Community Verified',
+        statVerifiedSub: '3+ citizen confirmations',
+        statResolvedLabel: 'Resolved Issues',
+        statResolvedSub: 'Fixed with After photo',
+        zoneFilterLabel: 'Hyderabad Zone',
+        categoryFilterLabel: 'Issue Category',
+        statusFilterLabel: 'Status',
+        allZones: 'All Zones',
+        allCategories: 'All Categories',
+        allStatuses: 'All Statuses',
+        reset: 'Reset',
+        mapTitle: 'Live Hyderabad Map',
+        recenter: 'Recenter',
+        legendOpen: 'Open',
+        legendConfirmed: 'Confirmed',
+        legendResolved: 'Resolved',
+        feedTitle: 'Community Issue Feed',
+        feedHint: 'Tap Confirm (+1) to verify local issues',
+        loadingText: 'Loading Hyderabad civic reports...',
+        emptyTitle: 'No matching civic issues',
+        emptySub: 'Be the first citizen to report an infrastructure or sanitation issue in this zone.',
+        emptyCta: '+ Report an Issue',
+        footerCopy: 'Hyderabadwala • Built for citizens of Hyderabad, Sindh, Pakistan',
+        footerMeta: 'AI-verified civic reporting • OpenStreetMap & Nominatim',
+        modalReportTitle: 'Report a Civic Issue',
+        modalReportSub: 'Photo is AI-checked & compressed automatically under 150KB',
+        lblStepPhoto: '1. Issue Photo *',
+        lblTakeCamera: 'Take Photo (Camera)',
+        lblChooseFile: 'Upload from Device',
+        photoCompressHint: 'Auto-resized to max 800px & compressed (<150KB) before upload',
+        retakePhotoBtn: 'Change / Retake Photo',
+        lblStepLocation: '2. Location (GPS / Map Pin) *',
+        lblUseGps: 'Detect GPS',
+        lblPickMap: 'Pick on Map',
+        lblPickerHint: 'Tap anywhere on the Hyderabad map or drag the pin',
+        lblStreetAddress: 'Street / Area Address (Auto-filled via Nominatim)',
+        lblZoneSelect: 'Hyderabad Zone *',
+        lblCategorySelect: 'Category (AI auto-verifies)',
+        cancel: 'Cancel',
+        submitBtnText: 'Verify with AI & Submit',
+        verifyingBtnText: 'AI Verifying & Uploading...',
+        modalResolveTitle: 'Mark Issue Resolved',
+        modalResolveSub: 'Upload a clear "After" photo showing the fix',
+        lblResolveCamera: 'Take After Photo',
+        lblResolveFile: 'Upload File',
+        resolveBtnText: 'Upload & Mark Resolved',
+        resolvingBtnText: 'Uploading Fix Photo...',
+        aiVerifiedBadge: 'AI Verified',
+        confirmBtn: 'Confirm Issue (+1)',
+        confirmedDone: 'Confirmed',
+        markResolvedBtn: 'Mark Resolved (Upload After Photo)',
+        whatsappBtn: 'Share on WhatsApp',
+        beforeLabel: 'Before',
+        afterLabel: 'After (Resolved)',
+        focusMap: 'View on Map',
+        gpsDetecting: 'Detecting GPS coordinates...',
+        gpsLocked: 'GPS locked',
+        gpsFailed: 'GPS blocked or unavailable. Please pick a pin on the Hyderabad map.',
+        issuesShown: (n) => `${n} ${n === 1 ? 'issue' : 'issues'} shown`,
+        statusLabels: { Open: 'Open', Confirmed: 'Confirmed', Resolved: 'Resolved' },
+        categoryLabels: {
+          'Open Gutter': 'Open Gutter',
+          'Broken Road': 'Broken Road',
+          'Garbage Pile': 'Garbage Pile',
+          'Sewerage Overflow': 'Sewerage Overflow',
+          'Broken Street Light': 'Broken Street Light',
+          'Water Leakage': 'Water Leakage'
+        }
+      },
+      ur: {
+        langToggleLabel: 'English',
+        navSubtitle: 'Shehri Masail Aur Hal Portal',
+        reportBtnLabel: 'Masla Report Karein',
+        statTotalLabel: 'Kul Reports',
+        statTotalSub: 'Poore Hyderabad se darj',
+        statVerifiedLabel: 'Awami Tasdeeq Shuda',
+        statVerifiedSub: '3+ shehriyon ki tasdeeq',
+        statResolvedLabel: 'Hal Shuda Masail',
+        statResolvedSub: 'Baad ki photo ke sath hal',
+        zoneFilterLabel: 'Hyderabad Zone',
+        categoryFilterLabel: 'Maslay Ki Qism',
+        statusFilterLabel: 'Haalat (Status)',
+        allZones: 'Tamam Zones',
+        allCategories: 'Tamam Masail',
+        allStatuses: 'Tamam Status',
+        reset: 'Saaf Karein',
+        mapTitle: 'Live Hyderabad Naqsha',
+        recenter: 'Markaz Par Laayein',
+        legendOpen: 'Khula / Open',
+        legendConfirmed: 'Tasdeeq Shuda',
+        legendResolved: 'Hal Shuda',
+        feedTitle: 'Awami Masail Feed',
+        feedHint: 'Maslay ki tasdeeq ke liye Confirm (+1) dabayein',
+        loadingText: 'Hyderabad ki reports load ho rahi hain...',
+        emptyTitle: 'Koi mutaliqa masla nahi mila',
+        emptySub: 'Is ilaqay mein koi bhi sarak, gutter ya safai ka masla pehle report karein.',
+        emptyCta: '+ Masla Report Karein',
+        footerCopy: 'Hyderabadwala • Hyderabad, Sindh ke shehriyon ke liye',
+        footerMeta: 'AI se tasdeeq shuda • OpenStreetMap aur Nominatim',
+        modalReportTitle: 'Naya Shehri Masla Report Karein',
+        modalReportSub: 'Photo AI se check aur 150KB se kam size mein compress hoti hai',
+        lblStepPhoto: '1. Maslay Ki Photo *',
+        lblTakeCamera: 'Camera Se Photo Lein',
+        lblChooseFile: 'Mobile / PC Se Upload Karein',
+        photoCompressHint: 'Upload se pehle khud 800px aur 150KB se kam ho jayegi',
+        retakePhotoBtn: 'Photo Tabdeel Karein',
+        lblStepLocation: '2. Jagah (GPS / Naqsha Pin) *',
+        lblUseGps: 'GPS Talash Karein',
+        lblPickMap: 'Naqshay Par Chunein',
+        lblPickerHint: 'Hyderabad naqshay par tap karein ya pin hilayein',
+        lblStreetAddress: 'Gali / Ilaqay Ka Pata (Khud-ba-khud Nominatim se)',
+        lblZoneSelect: 'Hyderabad Zone *',
+        lblCategorySelect: 'Qism (AI khud check karega)',
+        cancel: 'Mansookh',
+        submitBtnText: 'AI Tasdeeq Aur Submit Karein',
+        verifyingBtnText: 'AI Check Aur Upload Ho Raha Hai...',
+        modalResolveTitle: 'Masla Hal Shuda Mark Karein',
+        modalResolveSub: 'Hal hone ke baad ki saaf photo upload karein',
+        lblResolveCamera: 'Baad Ki Photo Lein',
+        lblResolveFile: 'File Upload Karein',
+        resolveBtnText: 'Upload Karein Aur Hal Mark Karein',
+        resolvingBtnText: 'Photo Upload Ho Rahi Hai...',
+        aiVerifiedBadge: 'AI Tasdeeq Shuda',
+        confirmBtn: 'Masla Confirm Karein (+1)',
+        confirmedDone: 'Aap Ne Confirm Kiya',
+        markResolvedBtn: 'Hal Shuda Mark Karein (Baad Ki Photo)',
+        whatsappBtn: 'WhatsApp Par Share Karein',
+        beforeLabel: 'Pehle (Before)',
+        afterLabel: 'Baad Mein (Hal Shuda)',
+        focusMap: 'Naqshay Par Dekhein',
+        gpsDetecting: 'GPS location maloom ki ja rahi hai...',
+        gpsLocked: 'GPS mil gaya',
+        gpsFailed: 'GPS band hai ya dastyab nahi. Meherbani kar ke naqshay par pin lagayein.',
+        issuesShown: (n) => `${n} masail dikhaye ja rahe hain`,
+        statusLabels: { Open: 'Khula / Open', Confirmed: 'Tasdeeq Shuda', Resolved: 'Hal Shuda' },
+        categoryLabels: {
+          'Open Gutter': 'Khula Gutter',
+          'Broken Road': 'Tooti Hui Sarak',
+          'Garbage Pile': 'Kachre Ka Dher',
+          'Sewerage Overflow': 'Ganda Pani / Sewerage',
+          'Broken Street Light': 'Kharab Street Light',
+          'Water Leakage': 'Pani Ki Leakage'
+        }
+      }
+    };
+
+    function t(key) {
+      return I18N[currentLang][key] || I18N.en[key] || key;
+    }
+
+    // 3. Utility Helpers
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-700 text-white border-emerald-800',
+        error: 'bg-red-600 text-white border-red-700',
+        warning: 'bg-amber-600 text-white border-amber-700',
+        info: 'bg-slate-900 text-white border-slate-800'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-lg transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 4000);
+    }
+
+    function formatRelativeTime(isoString) {
+      if (!isoString) return '';
+      const diffMs = Date.now() - new Date(isoString).getTime();
+      const mins = Math.floor(diffMs / 60000);
+      if (mins < 1) return currentLang === 'ur' ? 'Abhi abhi' : 'Just now';
+      if (mins < 60) return currentLang === 'ur' ? `${mins} min pehle` : `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return currentLang === 'ur' ? `${hrs} ghantay pehle` : `${hrs}h ago`;
+      const days = Math.floor(hrs / 24);
+      if (days < 30) return currentLang === 'ur' ? `${days} din pehle` : `${days}d ago`;
+      return new Date(isoString).toLocaleDateString();
+    }
+
+    function getConfirmedIds() {
+      try {
+        return JSON.parse(localStorage.getItem('hyderabadwala_confirmed_ids') || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function markIdConfirmedLocally(id) {
+      const list = getConfirmedIds();
+      if (!list.includes(id)) {
+        list.push(id);
+        localStorage.setItem('hyderabadwala_confirmed_ids', JSON.stringify(list));
+      }
+    }
+
+    function detectZoneFromAddress(text = '') {
+      const lower = text.toLowerCase();
+      if (lower.includes('latifabad') || lower.includes('autobahn') || lower.includes('auto bhan') || lower.includes('kohsar') || lower.includes('bhittai')) {
+        return 'Latifabad';
+      }
+      if (lower.includes('qasimabad') || lower.includes('nasim nagar') || lower.includes('wadhu wah') || lower.includes('citizen colony') || lower.includes('alamdar')) {
+        return 'Qasimabad';
+      }
+      if (lower.includes('hirabad') || lower.includes('tilak') || lower.includes('jail road')) {
+        return 'Hirabad';
+      }
+      if (lower.includes('cantt') || lower.includes('cantonment') || lower.includes('saddar') || lower.includes('thandi sarak') || lower.includes('gor colony')) {
+        return 'Cantt';
+      }
+      if (lower.includes('kotri') || lower.includes('jamshoro') || lower.includes('petaro')) {
+        return 'Kotri / Jamshoro';
+      }
+      return 'Hyderabad City';
+    }
+
+    // 4. HTML5 Canvas Client-Side Image Compression (Max 800px width, JPEG 0.7, under ~150KB)
+    async function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) {
+          return reject(new Error(currentLang === 'ur' ? 'Meherbani kar ke sahih image chunein.' : 'Please select a valid image file.'));
+        }
+
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Failed to read image file.'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image format.'));
+          img.onload = async () => {
+            const MAX_BYTES = 150 * 1024;
+            let maxWidth = 800;
+            let quality = 0.7;
+
+            const renderCanvas = (targetMaxWidth, q) => {
+              const scale = img.width > targetMaxWidth ? targetMaxWidth / img.width : 1;
+              const width = Math.round(img.width * scale);
+              const height = Math.round(img.height * scale);
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, width, height);
+              ctx.drawImage(img, 0, 0, width, height);
+              const dataUrl = canvas.toDataURL('image/jpeg', q);
+              return new Promise((res) => {
+                canvas.toBlob((blob) => res({ blob, dataUrl, width, height }), 'image/jpeg', q);
+              });
+            };
+
+            let result = await renderCanvas(maxWidth, quality);
+
+            // Step down quality / dimensions if still above 150KB
+            const qualitySteps = [0.6, 0.5, 0.42];
+            for (const q of qualitySteps) {
+              if (result.blob.size <= MAX_BYTES) break;
+              result = await renderCanvas(maxWidth, q);
+            }
+            if (result.blob.size > MAX_BYTES) {
+              result = await renderCanvas(640, 0.55);
+            }
+
+            resolve({
+              blob: result.blob,
+              dataUrl: result.dataUrl,
+              sizeKB: Math.round(result.blob.size / 1024),
+              originalKB: Math.round(file.size / 1024)
+            });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // 5. Language Switching
+    function applyTranslations() {
+      const textIds = [
+        'langToggleLabel', 'navSubtitle', 'reportBtnLabel',
+        'statTotalLabel', 'statTotalSub', 'statVerifiedLabel', 'statVerifiedSub',
+        'statResolvedLabel', 'statResolvedSub', 'zoneFilterLabel', 'categoryFilterLabel',
+        'statusFilterLabel', 'mapTitle', 'feedTitle', 'feedHint', 'loadingText',
+        'emptyTitle', 'emptySub', 'emptyCta', 'footerCopy', 'footerMeta',
+        'modalReportTitle', 'modalReportSub', 'lblStepPhoto', 'lblTakeCamera',
+        'lblChooseFile', 'photoCompressHint', 'retakePhotoBtn', 'lblStepLocation',
+        'lblUseGps', 'lblPickMap', 'lblPickerHint', 'lblStreetAddress',
+        'lblZoneSelect', 'lblCategorySelect', 'submitBtnText',
+        'modalResolveTitle', 'modalResolveSub', 'lblResolveCamera', 'lblResolveFile',
+        'resolveBtnText'
+      ];
+      textIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = t(id);
+      });
+
+      document.getElementById('clearFiltersBtn').textContent = t('reset');
+      document.getElementById('recenterMapBtn').textContent = t('recenter');
+      document.getElementById('legendOpen').textContent = t('legendOpen');
+      document.getElementById('legendConfirmed').textContent = t('legendConfirmed');
+      document.getElementById('legendResolved').textContent = t('legendResolved');
+      document.getElementById('cancelReportBtn').textContent = t('cancel');
+      document.getElementById('cancelResolveBtn').textContent = t('cancel');
+
+      // Update filter dropdown labels while keeping canonical DB values
+      const zf = document.getElementById('zoneFilter');
+      zf.options[0].textContent = t('allZones');
+
+      const cf = document.getElementById('categoryFilter');
+      cf.options[0].textContent = t('allCategories');
+      for (let i = 1; i < cf.options.length; i++) {
+        const val = cf.options[i].value;
+        cf.options[i].textContent = I18N[currentLang].categoryLabels[val] || val;
+      }
+
+      const rc = document.getElementById('reportCategory');
+      for (let i = 0; i < rc.options.length; i++) {
+        const val = rc.options[i].value;
+        rc.options[i].textContent = I18N[currentLang].categoryLabels[val] || val;
+      }
+
+      const sf = document.getElementById('statusFilter');
+      sf.options[0].textContent = t('allStatuses');
+      for (let i = 1; i < sf.options.length; i++) {
+        const val = sf.options[i].value;
+        sf.options[i].textContent = I18N[currentLang].statusLabels[val] || val;
+      }
+
+      renderFilteredView();
+    }
+
+    // 6. Leaflet Map Setup
+    function initMainMap() {
+      mainMap = L.map('hyderabadMap', {
+        center: HYD_CENTER,
+        zoom: 13,
+        zoomControl: true
+      });
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(mainMap);
+
+      markersLayer = L.layerGroup().addTo(mainMap);
+    }
+
+    function createStatusIcon(status) {
+      const palette = {
+        Open: { hex: '#ef4444', ring: 'rgba(239,68,68,0.35)', pulse: true },
+        Confirmed: { hex: '#f59e0b', ring: 'rgba(245,158,11,0.35)', pulse: false },
+        Resolved: { hex: '#10b981', ring: 'rgba(16,185,129,0.3)', pulse: false }
+      };
+      const cfg = palette[status] || palette.Open;
+      const html = `
+        <div class="relative flex items-center justify-center w-8 h-8">
+          ${cfg.pulse ? `<span class="pin-pulse absolute w-7 h-7 rounded-full" style="background:${cfg.ring};"></span>` : ''}
+          <svg class="relative w-7 h-7 drop-shadow-md" viewBox="0 0 24 24" fill="${cfg.hex}" stroke="#ffffff" stroke-width="2">
+            <path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"></path>
+            <circle cx="12" cy="11" r="2.2" fill="#ffffff" stroke="none"></circle>
+          </svg>
+        </div>
+      `;
+      return L.divIcon({
+        className: 'civic-pin-wrapper',
+        html,
+        iconSize: [32, 32],
+        iconAnchor: [16, 30],
+        popupAnchor: [0, -28]
+      });
+    }
+
+    function renderMapMarkers(reports) {
+      if (!markersLayer) return;
+      markersLayer.clearLayers();
+      markerById = {};
+
+      reports.forEach((r) => {
+        const lat = parseFloat(r.latitude);
+        const lng = parseFloat(r.longitude);
+        if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+        const status = r.status || 'Open';
+        const statusLabel = I18N[currentLang].statusLabels[status] || status;
+        const catLabel = I18N[currentLang].categoryLabels[r.category] || r.category;
+        const imgUrl = r.image_url || r.before_image_url || '';
+
+        const popupHtml = `
+          <div style="width:220px;font-family:Inter,sans-serif;">
+            ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="Issue" style="width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:8px;" />` : ''}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+              <span style="font-size:11px;font-weight:700;color:#0f766e;">${escapeHtml(r.zone || 'Hyderabad')}</span>
+              <span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:#f1f5f9;color:#334155;">${escapeHtml(statusLabel)}</span>
+            </div>
+            <div style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:3px;">${escapeHtml(catLabel)}</div>
+            <div style="font-size:11px;color:#475569;line-height:1.4;margin-bottom:8px;">${escapeHtml(r.summary || r.address || '')}</div>
+            <button type="button" onclick="scrollToReportCard('${escapeHtml(r.id)}')" style="width:100%;background:#0f766e;color:#fff;border:none;border-radius:8px;padding:6px 8px;font-size:11px;font-weight:600;cursor:pointer;">
+              ${currentLang === 'ur' ? 'Card Dekhein' : 'View Details'}
+            </button>
+          </div>
+        `;
+
+        const marker = L.marker([lat, lng], { icon: createStatusIcon(status) })
+          .bindPopup(popupHtml, { maxWidth: 240 })
+          .addTo(markersLayer);
+
+        markerById[r.id] = marker;
+      });
+    }
+
+    function focusReportOnMap(id, lat, lng) {
+      if (!mainMap || Number.isNaN(lat) || Number.isNaN(lng)) return;
+      mainMap.flyTo([lat, lng], 16, { duration: 0.7 });
+      const marker = markerById[id];
+      if (marker) {
+        setTimeout(() => marker.openPopup(), 450);
+      }
+      if (window.innerWidth < 1024) {
+        document.getElementById('hyderabadMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function scrollToReportCard(id) {
+      const card = document.getElementById(`report-card-${id}`);
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('card-highlight');
+      setTimeout(() => card.classList.remove('card-highlight'), 2200);
+    }
+
+    // 7. Data Loading & Stats
+    async function fetchReports() {
+      const loadingEl = document.getElementById('feedLoading');
+      const refreshIcon = document.getElementById('refreshIcon');
+      refreshIcon?.classList.add('animate-spin');
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('civic_reports')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        allReports = Array.isArray(data) ? data : [];
+        updateCityStats();
+        renderFilteredView();
+      } catch (err) {
+        console.error('Supabase fetch error:', err);
+        showToast(`Failed to load reports: ${err.message}`, 'error');
+      } finally {
+        loadingEl.classList.add('hidden');
+        refreshIcon?.classList.remove('animate-spin');
+      }
+    }
+
+    function updateCityStats() {
+      const total = allReports.length;
+      const verified = allReports.filter(
+        (r) => r.status === 'Confirmed' || (r.confirm_count || 0) >= 3
+      ).length;
+      const resolved = allReports.filter((r) => r.status === 'Resolved').length;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statVerified').textContent = verified;
+      document.getElementById('statResolved').textContent = resolved;
+    }
+
+    function getFilteredReports() {
+      const z = document.getElementById('zoneFilter').value;
+      const c = document.getElementById('categoryFilter').value;
+      const s = document.getElementById('statusFilter').value;
+
+      return allReports.filter((r) => {
+        if (z !== 'ALL' && r.zone !== z) return false;
+        if (c !== 'ALL' && r.category !== c) return false;
+        if (s !== 'ALL' && (r.status || 'Open') !== s) return false;
+        return true;
+      });
+    }
+
+    function renderFilteredView() {
+      const filtered = getFilteredReports();
+      document.getElementById('feedCountBadge').textContent = I18N[currentLang].issuesShown(filtered.length);
+      renderFeed(filtered);
+      renderMapMarkers(filtered);
+    }
+
+    function buildWhatsAppShareUrl(report) {
+      const appUrl = window.location.origin + window.location.pathname;
+      const status = report.status || 'Open';
+      const lines = [
+        `*Hyderabadwala Civic Alert*`,
+        `*Issue:* ${report.category}`,
+        `*Zone:* ${report.zone || 'Hyderabad'}`,
+        `*Status:* ${status} (${report.confirm_count || 0} confirmations)`,
+        `*Location:* ${report.address || 'Hyderabad, Pakistan'}`,
+        report.summary ? `*Summary:* ${report.summary}` : '',
+        `*View / Confirm here:* ${appUrl}`
+      ].filter(Boolean);
+
+      return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+    }
+
+    function renderFeed(reports) {
+      const feedEl = document.getElementById('reportsFeed');
+      const emptyEl = document.getElementById('feedEmpty');
+
+      if (!reports.length) {
+        feedEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      const confirmedIds = getConfirmedIds();
+
+      const statusBadgeClasses = {
+        Open: 'bg-red-50 text-red-700 border-red-200',
+        Confirmed: 'bg-amber-50 text-amber-800 border-amber-200',
+        Resolved: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      };
+
+      feedEl.innerHTML = reports.map((r) => {
+        const status = r.status || 'Open';
+        const statusLabel = I18N[currentLang].statusLabels[status] || status;
+        const catLabel = I18N[currentLang].categoryLabels[r.category] || r.category;
+        const beforeUrl = r.image_url || r.before_image_url || '';
+        const afterUrl = r.after_image_url || '';
+        const isResolved = status === 'Resolved' && afterUrl;
+        const hasConfirmed = confirmedIds.includes(r.id);
+        const confirmCount = r.confirm_count || 0;
+        const lat = parseFloat(r.latitude);
+        const lng = parseFloat(r.longitude);
+        const hasCoords = !Number.isNaN(lat) && !Number.isNaN(lng);
+        const waUrl = buildWhatsAppShareUrl(r);
+
+        return `
+          <article id="report-card-${escapeHtml(r.id)}" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition hover:border-slate-300">
+            <!-- Photo Section (Before or Side-by-Side Before & After) -->
+            ${isResolved ? `
+              <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1">
+                <div class="relative">
+                  <img src="${escapeHtml(beforeUrl)}" alt="Before" loading="lazy" class="w-full h-48 sm:h-56 object-cover rounded-xl" />
+                  <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-lg bg-slate-900/80 text-white text-[11px] font-bold">${escapeHtml(t('beforeLabel'))}</span>
+                </div>
+                <div class="relative">
+                  <img src="${escapeHtml(afterUrl)}" alt="After" loading="lazy" class="w-full h-48 sm:h-56 object-cover rounded-xl" />
+                  <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-lg bg-emerald-600/95 text-white text-[11px] font-bold">${escapeHtml(t('afterLabel'))}</span>
+                </div>
+              </div>
+            ` : `
+              ${beforeUrl ? `
+                <div class="relative bg-slate-100">
+                  <img src="${escapeHtml(beforeUrl)}" alt="${escapeHtml(catLabel)}" loading="lazy" class="w-full h-56 sm:h-64 object-cover" />
+                </div>
+              ` : ''}
+            `}
+
+            <!-- Card Body -->
+            <div class="p-4 sm:p-5 space-y-3">
+              <!-- Badges Row -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-civic-50 text-civic-800 border border-civic-200 text-xs font-bold">
+                    ${escapeHtml(r.zone || 'Hyderabad')}
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">
+                    ${escapeHtml(catLabel)}
+                  </span>
+                  ${r.ai_verified !== false ? `
+                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                      ${escapeHtml(t('aiVerifiedBadge'))}
+                    </span>
+                  ` : ''}
+                </div>
+
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full border text-xs font-bold ${statusBadgeClasses[status] || statusBadgeClasses.Open}">
+                  ${escapeHtml(statusLabel)}
+                </span>
+              </div>
+
+              <!-- Summary -->
+              ${r.summary ? `
+                <p class="text-sm sm:text-[15px] font-medium text-slate-800 leading-relaxed">${escapeHtml(r.summary)}</p>
+              ` : ''}
+
+              <!-- Address & Timestamp -->
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-0.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                  <span class="truncate">${escapeHtml(r.address || 'Hyderabad, Pakistan')}</span>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  ${hasCoords ? `
+                    <button type="button" onclick="focusReportOnMap('${escapeHtml(r.id)}', ${lat}, ${lng})" class="text-civic-700 hover:text-civic-800 font-semibold cursor-pointer">
+                      ${escapeHtml(t('focusMap'))}
+                    </button>
+                  ` : ''}
+                  <span>${escapeHtml(formatRelativeTime(r.created_at))}</span>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                <!-- Confirm Issue (+1) -->
+                <button
+                  type="button"
+                  onclick="confirmReport('${escapeHtml(r.id)}')"
+                  ${hasConfirmed || status === 'Resolved' ? 'disabled' : ''}
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    hasConfirmed
+                      ? 'bg-amber-100 text-amber-800 border border-amber-200 cursor-default'
+                      : status === 'Resolved'
+                      ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                      : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                  }"
+                >
+                  <span>${hasConfirmed ? escapeHtml(t('confirmedDone')) : escapeHtml(t('confirmBtn'))}</span>
+                  <span class="px-1.5 py-0.5 rounded-md bg-white/90 text-amber-900 font-extrabold">${confirmCount}</span>
+                </button>
+
+                <!-- Mark Resolved (Upload After Photo) -->
+                ${status !== 'Resolved' ? `
+                  <button
+                    type="button"
+                    onclick="openResolveModal('${escapeHtml(r.id)}')"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition cursor-pointer"
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>${escapeHtml(t('markResolvedBtn'))}</span>
+                  </button>
+                ` : ''}
+
+                <!-- Share on WhatsApp -->
+                <a
+                  href="${escapeHtml(waUrl)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold shadow-sm transition"
+                >
+                  <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                    <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969s-4.453-10-9.969-10zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.313-5-4.375-5.156-4.578-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375s.406 0 .578.016c.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.141.328-.281.5-.141.172-.297.375-.422.5-.141.141-.281.297-.125.578.156.281.703 1.156 1.516 1.875 1.047.938 1.922 1.219 2.203 1.359.281.141.438.125.609-.063.172-.188.703-.813.891-1.094.188-.281.375-.234.625-.141.25.094 1.609.766 1.891.906.281.141.469.203.531.313.063.109.063.641-.188 1.344z"/>
+                  </svg>
+                  <span>${escapeHtml(t('whatsappBtn'))}</span>
+                </a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // 8. Community Confirm (+1 -> Auto 'Confirmed' at 3)
+    async function confirmReport(reportId) {
+      const confirmedIds = getConfirmedIds();
+      if (confirmedIds.includes(reportId)) return;
+
+      const idx = allReports.findIndex((r) => String(r.id) === String(reportId));
+      if (idx === -1) return;
+
+      const report = allReports[idx];
+      const nextCount = (report.confirm_count || 0) + 1;
+      const nextStatus = report.status === 'Resolved'
+        ? 'Resolved'
+        : (nextCount >= 3 ? 'Confirmed' : (report.status || 'Open'));
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('civic_reports')
+          .update({ confirm_count: nextCount, status: nextStatus })
+          .eq('id', report.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        allReports[idx] = data || { ...report, confirm_count: nextCount, status: nextStatus };
+        markIdConfirmedLocally(report.id);
+        updateCityStats();
+        renderFilteredView();
+
+        if (nextCount === 3) {
+          showToast(
+            currentLang === 'ur'
+              ? '3 shehriyon ki tasdeeq mukammal! Status Confirmed ho gaya.'
+              : '3 confirmations reached! Issue status updated to Confirmed.',
+            'success'
+          );
+        } else {
+          showToast(
+            currentLang === 'ur' ? 'Aap ki tasdeeq darj ho gayi (+1).' : 'Issue confirmation recorded (+1).',
+            'success'
+          );
+        }
+      } catch (err) {
+        console.error('Confirm error:', err);
+        showToast(`Could not confirm issue: ${err.message}`, 'error');
+      }
+    }
+
+    // 9. Report Modal, GPS, Nominatim & Picker Map
+    function openReportModal() {
+      document.getElementById('reportModal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      hideAiAlert();
+      detectGPS();
+    }
+
+    function closeReportModal() {
+      document.getElementById('reportModal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function showAiAlert(title, message, isError = true) {
+      const box = document.getElementById('aiAlertBox');
+      box.className = `rounded-xl border p-3.5 text-sm ${
+        isError
+          ? 'bg-red-50 border-red-200 text-red-800'
+          : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+      }`;
+      document.getElementById('aiAlertTitle').textContent = title;
+      document.getElementById('aiAlertMsg').textContent = message;
+      box.classList.remove('hidden');
+    }
+
+    function hideAiAlert() {
+      document.getElementById('aiAlertBox').classList.add('hidden');
+    }
+
+    function initOrUpdatePickerMap(lat, lng) {
+      const container = document.getElementById('pickerMapContainer');
+      container.classList.remove('hidden');
+
+      if (!pickerMap) {
+        pickerMap = L.map('pickerMap', { center: [lat, lng], zoom: 15 });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(pickerMap);
+
+        pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
+
+        pickerMarker.on('dragend', () => {
+          const pos = pickerMarker.getLatLng();
+          setPickedCoordinates(pos.lat, pos.lng, true);
+        });
+
+        pickerMap.on('click', (e) => {
+          pickerMarker.setLatLng(e.latlng);
+          setPickedCoordinates(e.latlng.lat, e.latlng.lng, true);
+        });
+      } else {
+        pickerMap.setView([lat, lng], 15);
+        pickerMarker.setLatLng([lat, lng]);
+      }
+
+      setTimeout(() => pickerMap.invalidateSize(), 200);
+    }
+
+    async function reverseGeocodeNominatim(lat, lng) {
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=en`;
+        const resp = await fetch(url);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const addr = data.address || {};
+        const parts = [
+          addr.road || addr.pedestrian || addr.residential,
+          addr.neighbourhood || addr.suburb || addr.quarter,
+          addr.city_district || addr.town || addr.city || 'Hyderabad'
+        ].filter(Boolean);
+
+        const formatted = parts.length ? parts.join(', ') : (data.display_name || 'Hyderabad, Sindh');
+        document.getElementById('reportAddress').value = formatted;
+
+        const suggestedZone = detectZoneFromAddress(data.display_name || formatted);
+        document.getElementById('reportZone').value = suggestedZone;
+      } catch (err) {
+        console.warn('Nominatim reverse geocode warning:', err);
+      }
+    }
+
+    function setPickedCoordinates(lat, lng, shouldReverseGeocode = true) {
+      const fixedLat = Number(lat).toFixed(6);
+      const fixedLng = Number(lng).toFixed(6);
+      document.getElementById('reportLat').value = fixedLat;
+      document.getElementById('reportLng').value = fixedLng;
+      document.getElementById('pickerCoordsDisplay').textContent = `${fixedLat}, ${fixedLng}`;
+
+      const badge = document.getElementById('gpsStatusBadge');
+      badge.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200';
+      badge.textContent = `${t('gpsLocked')}: ${fixedLat}, ${fixedLng}`;
+
+      if (shouldReverseGeocode) {
+        reverseGeocodeNominatim(fixedLat, fixedLng);
+      }
+    }
+
+    function detectGPS() {
+      const badge = document.getElementById('gpsStatusBadge');
+      badge.className = 'text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 text-slate-600';
+      badge.textContent = t('gpsDetecting');
+
+      if (!navigator.geolocation) {
+        badge.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200';
+        badge.textContent = t('gpsFailed');
+        setPickedCoordinates(HYD_CENTER[0], HYD_CENTER[1], false);
+        initOrUpdatePickerMap(HYD_CENTER[0], HYD_CENTER[1]);
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setPickedCoordinates(pos.coords.latitude, pos.coords.longitude, true);
+        },
+        () => {
+          badge.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200';
+          badge.textContent = t('gpsFailed');
+          setPickedCoordinates(HYD_CENTER[0], HYD_CENTER[1], true);
+          initOrUpdatePickerMap(HYD_CENTER[0], HYD_CENTER[1]);
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+      );
+    }
+
+    // Handle Report Photo Selection & Compression
+    async function handleReportPhotoSelect(file) {
+      if (!file) return;
+      hideAiAlert();
+      try {
+        const compressed = await compressImageFile(file);
+        compressedReportImage = compressed;
+
+        document.getElementById('photoButtonsWrap').classList.add('hidden');
+        document.getElementById('photoCompressHint').classList.add('hidden');
+        document.getElementById('photoPreviewImg').src = compressed.dataUrl;
+        document.getElementById('photoSizeBadge').textContent = `${compressed.originalKB}KB → ${compressed.sizeKB}KB`;
+        document.getElementById('photoPreviewWrap').classList.remove('hidden');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function resetReportPhoto() {
+      compressedReportImage = null;
+      document.getElementById('reportPhotoInputCamera').value = '';
+      document.getElementById('reportPhotoInputFile').value = '';
+      document.getElementById('photoPreviewImg').src = '';
+      document.getElementById('photoPreviewWrap').classList.add('hidden');
+      document.getElementById('photoButtonsWrap').classList.remove('hidden');
+      document.getElementById('photoCompressHint').classList.remove('hidden');
+    }
+
+    // Submit New Report -> AI Verify -> Supabase Storage -> Supabase DB Insert
+    async function handleReportSubmit(e) {
+      e.preventDefault();
+      hideAiAlert();
+
+      if (!compressedReportImage) {
+        showToast(
+          currentLang === 'ur' ? 'Pehle maslay ki photo select karein.' : 'Please capture or upload a photo first.',
+          'warning'
+        );
+        return;
+      }
+
+      const lat = parseFloat(document.getElementById('reportLat').value) || HYD_CENTER[0];
+      const lng = parseFloat(document.getElementById('reportLng').value) || HYD_CENTER[1];
+      const zone = document.getElementById('reportZone').value;
+      const categoryHint = document.getElementById('reportCategory').value;
+      const address = document.getElementById('reportAddress').value.trim();
+
+      const submitBtn = document.getElementById('submitReportBtn');
+      const spinner = document.getElementById('submitSpinner');
+      const btnText = document.getElementById('submitBtnText');
+
+      submitBtn.disabled = true;
+      spinner.classList.remove('hidden');
+      btnText.textContent = t('verifyingBtnText');
+
+      try {
+        // Step A: AI Civic Verification via /api/verify
+        const verifyResp = await fetch('/api/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: compressedReportImage.dataUrl,
+            categoryHint,
+            language: currentLang
+          })
+        });
+
+        const verifyData = await verifyResp.json();
+        if (!verifyResp.ok) {
+          throw new Error(verifyData.error || 'AI verification service error.');
+        }
+
+        if (!verifyData.is_valid_civic_issue) {
+          showAiAlert(
+            currentLang === 'ur' ? 'Photo AI Verification Mein Reject Ho Gayi' : 'Photo Rejected by AI Verification',
+            verifyData.rejection_reason || 'Please upload a clear outdoor photo showing a public civic or sanitation issue.',
+            true
+          );
+          return;
+        }
+
+        // Auto-apply AI detected category if valid
+        const finalCategory = ISSUE_CATEGORIES.includes(verifyData.detected_category)
+          ? verifyData.detected_category
+          : categoryHint;
+        document.getElementById('reportCategory').value = finalCategory;
+
+        // Step B: Upload compressed image to Supabase Storage (report-photos bucket)
+        const fileName = `reports/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const { error: uploadError } = await supabaseClient.storage
+          .from('report-photos')
+          .upload(fileName, compressedReportImage.blob, {
+            contentType: 'image/jpeg',
+            upsert: false
+          });
+
+        if (uploadError) throw uploadError;
+
+        const { data: publicUrlData } = supabaseClient.storage
+          .from('report-photos')
+          .getPublicUrl(fileName);
+
+        const imageUrl = publicUrlData.publicUrl;
+
+        // Step C: Insert report row into civic_reports
+        const newReportPayload = {
+          category: finalCategory,
+          zone,
+          address: address || `${zone}, Hyderabad, Pakistan`,
+          latitude: lat,
+          longitude: lng,
+          image_url: imageUrl,
+          summary: verifyData.summary || `${finalCategory} reported in ${zone}.`,
+          status: 'Open',
+          confirm_count: 0,
+          ai_verified: true
+        };
+
+        const { data: insertedRow, error: insertError } = await supabaseClient
+          .from('civic_reports')
+          .insert([newReportPayload])
+          .select()
+          .single();
+
+        if (insertError) throw insertError;
+
+        allReports.unshift(insertedRow);
+        updateCityStats();
+        renderFilteredView();
+
+        showToast(
+          currentLang === 'ur'
+            ? 'Shukriya! Report AI verify ho kar map par shamil ho gayi.'
+            : 'Report AI-verified and published to the Hyderabad map!',
+          'success'
+        );
+
+        resetReportPhoto();
+        document.getElementById('reportForm').reset();
+        closeReportModal();
+        focusReportOnMap(insertedRow.id, lat, lng);
+      } catch (err) {
+        console.error('Report submission failed:', err);
+        showAiAlert('Submission Failed', err.message || 'An unexpected error occurred.', true);
+      } finally {
+        submitBtn.disabled = false;
+        spinner.classList.add('hidden');
+        btnText.textContent = t('submitBtnText');
+      }
+    }
+
+    // 10. Mark Resolved (Upload After Photo) Modal Flow
+    function openResolveModal(reportId) {
+      const report = allReports.find((r) => String(r.id) === String(reportId));
+      if (!report) return;
+
+      activeResolveReportId = report.id;
+      compressedResolveImage = null;
+
+      document.getElementById('resolvePhotoInputCamera').value = '';
+      document.getElementById('resolvePhotoInputFile').value = '';
+      document.getElementById('resolvePreviewWrap').classList.add('hidden');
+      document.getElementById('submitResolveBtn').disabled = true;
+
+      const catLabel = I18N[currentLang].categoryLabels[report.category] || report.category;
+      document.getElementById('resolveTargetMeta').textContent = `${report.zone} • ${catLabel} — ${report.address || ''}`;
+
+      document.getElementById('resolveModal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeResolveModal() {
+      activeResolveReportId = null;
+      document.getElementById('resolveModal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    async function handleResolvePhotoSelect(file) {
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file);
+        compressedResolveImage = compressed;
+        document.getElementById('resolvePreviewImg').src = compressed.dataUrl;
+        document.getElementById('resolveSizeBadge').textContent = `${compressed.originalKB}KB → ${compressed.sizeKB}KB`;
+        document.getElementById('resolvePreviewWrap').classList.remove('hidden');
+        document.getElementById('submitResolveBtn').disabled = false;
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function handleResolveSubmit(e) {
+      e.preventDefault();
+      if (!activeResolveReportId || !compressedResolveImage) return;
+
+      const submitBtn = document.getElementById('submitResolveBtn');
+      const spinner = document.getElementById('resolveSpinner');
+      const btnText = document.getElementById('resolveBtnText');
+
+      submitBtn.disabled = true;
+      spinner.classList.remove('hidden');
+      btnText.textContent = t('resolvingBtnText');
+
+      try {
+        const fileName = `resolutions/${activeResolveReportId}-${Date.now()}.jpg`;
+        const { error: uploadError } = await supabaseClient.storage
+          .from('report-photos')
+          .upload(fileName, compressedResolveImage.blob, {
+            contentType: 'image/jpeg',
+            upsert: false
+          });
+
+        if (uploadError) throw uploadError;
+
+        const { data: publicUrlData } = supabaseClient.storage
+          .from('report-photos')
+          .getPublicUrl(fileName);
+
+        const afterUrl = publicUrlData.publicUrl;
+
+        const { data: updatedRow, error: updateError } = await supabaseClient
+          .from('civic_reports')
+          .update({
+            after_image_url: afterUrl,
+            status: 'Resolved'
+          })
+          .eq('id', activeResolveReportId)
+          .select()
+          .single();
+
+        if (updateError) throw updateError;
+
+        const idx = allReports.findIndex((r) => String(r.id) === String(activeResolveReportId));
+        if (idx !== -1) {
+          allReports[idx] = updatedRow || { ...allReports[idx], after_image_url: afterUrl, status: 'Resolved' };
+        }
+
+        updateCityStats();
+        renderFilteredView();
+        closeResolveModal();
+
+        showToast(
+          currentLang === 'ur'
+            ? 'Zabardast! Masla hal shuda mark kar diya gaya hai.'
+            : 'Issue marked Resolved with Before & After photos!',
+          'success'
+        );
+      } catch (err) {
+        console.error('Resolve upload error:', err);
+        showToast(`Failed to resolve issue: ${err.message}`, 'error');
+      } finally {
+        submitBtn.disabled = false;
+        spinner.classList.add('hidden');
+        btnText.textContent = t('resolveBtnText');
+      }
+    }
+
+    // 11. Event Bindings & Boot
+    document.addEventListener('DOMContentLoaded', () => {
+      initMainMap();
+      applyTranslations();
+      fetchReports();
+
+      // Language Toggle
+      document.getElementById('langToggleBtn').addEventListener('click', () => {
+        currentLang = currentLang === 'en' ? 'ur' : 'en';
+        localStorage.setItem('hyderabadwala_lang', currentLang);
+        applyTranslations();
+      });
+
+      // Filters
+      document.getElementById('zoneFilter').addEventListener('change', renderFilteredView);
+      document.getElementById('categoryFilter').addEventListener('change', renderFilteredView);
+      document.getElementById('statusFilter').addEventListener('change', renderFilteredView);
+      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        document.getElementById('zoneFilter').value = 'ALL';
+        document.getElementById('categoryFilter').value = 'ALL';
+        document.getElementById('statusFilter').value = 'ALL';
+        renderFilteredView();
+      });
+
+      // Refresh & Recenter
+      document.getElementById('refreshBtn').addEventListener('click', fetchReports);
+      document.getElementById('recenterMapBtn').addEventListener('click', () => {
+        mainMap?.flyTo(HYD_CENTER, 13, { duration: 0.6 });
+      });
+
+      // Report Modal Controls
+      document.getElementById('openReportModalBtn').addEventListener('click', openReportModal);
+      document.getElementById('closeReportModalBtn').addEventListener('click', closeReportModal);
+      document.getElementById('retakePhotoBtn').addEventListener('click', resetReportPhoto);
+      document.getElementById('reportPhotoInputCamera').addEventListener('change', (e) => handleReportPhotoSelect(e.target.files[0]));
+      document.getElementById('reportPhotoInputFile').addEventListener('change', (e) => handleReportPhotoSelect(e.target.files[0]));
+      document.getElementById('detectGpsBtn').addEventListener('click', detectGPS);
+      document.getElementById('togglePickerMapBtn').addEventListener('click', () => {
+        const lat = parseFloat(document.getElementById('reportLat').value) || HYD_CENTER[0];
+        const lng = parseFloat(document.getElementById('reportLng').value) || HYD_CENTER[1];
+        initOrUpdatePickerMap(lat, lng);
+      });
+      document.getElementById('reportForm').addEventListener('submit', handleReportSubmit);
+
+      // Resolve Modal Controls
+      document.getElementById('closeResolveModalBtn').addEventListener('click', closeResolveModal);
+      document.getElementById('resolvePhotoInputCamera').addEventListener('change', (e) => handleResolvePhotoSelect(e.target.files[0]));
+      document.getElementById('resolvePhotoInputFile').addEventListener('change', (e) => handleResolvePhotoSelect(e.target.files[0]));
+      document.getElementById('resolveForm').addEventListener('submit', handleResolveSubmit);
+    });
+  </script>
+</body>
+</html>
