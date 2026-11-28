@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hyderabadwala — Civic Issue Reporting for Hyderabad, Pakistan</title>
-  <meta name="description" content="Report, verify, and track civic infrastructure & sanitation issues across Hyderabad, Pakistan with AI photo verification and live mapping." />
+  <title>Hyderabadwala V2.0 — Civic Issue Reporting for Hyderabad, Pakistan</title>
+  <meta name="description" content="Report, verify, and track civic infrastructure & sanitation issues across Hyderabad, Pakistan with AI photo verification, citizen profiles, and live mapping." />
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -79,42 +79,71 @@
 
   <!-- Sticky Top Navigation -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
       <!-- Brand Logo -->
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-civic-600 to-civic-800 flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-civic-600 to-civic-800 flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"></path>
             <circle cx="12" cy="11" r="2.5" fill="currentColor"></circle>
           </svg>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 truncate">Hyderabadwala</span>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-civic-50 text-civic-700 border border-civic-200">
-              HYD • PK
+          <div class="flex items-center gap-1.5">
+            <span class="font-display font-extrabold text-base sm:text-xl tracking-tight text-slate-900 truncate">Hyderabadwala</span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-civic-50 text-civic-700 border border-civic-200">
+              V2.0
             </span>
           </div>
-          <p id="navSubtitle" class="text-xs text-slate-500 truncate hidden sm:block">Civic Action &amp; Issue Tracker</p>
+          <p id="navSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate hidden sm:block">Civic Action &amp; Issue Tracker</p>
         </div>
       </div>
 
-      <!-- Actions: Language Toggle + Refresh + Report Issue -->
-      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <!-- Actions: Language Toggle + User Auth/Profile + Refresh + Report Issue -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <!-- Bilingual Toggle -->
         <button
           id="langToggleBtn"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition cursor-pointer"
           title="Switch Language"
         >
           <span class="w-2 h-2 rounded-full bg-civic-600"></span>
           <span id="langToggleLabel">Roman Urdu</span>
         </button>
 
+        <!-- Auth Sign In Button (Logged Out / Guest) -->
+        <button
+          id="authSignInBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-civic-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span id="authSignInLabel">Sign In</span>
+        </button>
+
+        <!-- Logged-In Citizen Badge + Civic Points -->
+        <button
+          id="userAccountBtn"
+          type="button"
+          class="hidden items-center gap-2 pl-2 pr-2.5 py-1 rounded-xl border border-civic-200 bg-civic-50/80 hover:bg-civic-100/80 transition cursor-pointer max-w-[190px] sm:max-w-[260px]"
+          title="Open Citizen Profile"
+        >
+          <span id="navUserAvatar" class="w-6 h-6 rounded-lg bg-civic-700 text-white text-xs font-bold flex items-center justify-center shrink-0">C</span>
+          <span id="navUserName" class="hidden sm:inline text-xs font-bold text-slate-800 truncate">Citizen</span>
+          <span id="navUserPoints" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold shrink-0">
+            ★ 0 pts
+          </span>
+        </button>
+
+        <!-- Refresh -->
         <button
           id="refreshBtn"
           type="button"
-          class="hidden sm:inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition cursor-pointer"
+          class="hidden lg:inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition cursor-pointer"
           title="Refresh Reports"
           aria-label="Refresh Reports"
         >
@@ -125,10 +154,11 @@
           </svg>
         </button>
 
+        <!-- Report Issue CTA -->
         <button
           id="openReportModalBtn"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-civic-700 hover:bg-civic-800 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm shadow-civic-700/20 transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-civic-700 hover:bg-civic-800 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm shadow-civic-700/20 transition cursor-pointer"
         >
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -143,7 +173,7 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- Hero / City Stats Row -->
+    <!-- City Stats Row -->
     <section aria-label="City Statistics">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <!-- Total Reports -->
@@ -296,8 +326,37 @@
         </div>
       </div>
 
-      <!-- Right: Civic Issues Feed -->
+      <!-- Right: Civic Issues Feed + "All Hyderabad Reports" / "My Reports" Tabs -->
       <div class="lg:col-span-7 space-y-4">
+        <!-- Feed Tab Switcher -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm flex items-center gap-1.5">
+          <button
+            id="tabAllReports"
+            type="button"
+            class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-civic-700 text-white shadow-sm transition cursor-pointer"
+          >
+            <span id="tabAllLabel">All Hyderabad Reports</span>
+          </button>
+          <button
+            id="tabMyReports"
+            type="button"
+            class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+          >
+            <span id="tabMyLabel">My Reports</span>
+            <span id="myReportsCountBadge" class="px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-extrabold">0</span>
+          </button>
+        </div>
+
+        <!-- My Reports Mini Status Summary (Visible only on My Reports tab when logged in) -->
+        <div id="myReportsSummaryBar" class="hidden bg-civic-50 border border-civic-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-civic-900">
+          <span id="mySummaryTitle">Your Citizen Impact:</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="myOpenCount" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-800">Open: 0</span>
+            <span id="myConfirmedCount" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">Confirmed: 0</span>
+            <span id="myResolvedCount" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">Resolved: 0</span>
+          </div>
+        </div>
+
         <div class="flex items-center justify-between">
           <h2 id="feedTitle" class="font-display font-bold text-lg text-slate-900">Community Issue Feed</h2>
           <p id="feedHint" class="text-xs text-slate-500">Tap Confirm (+1) to verify local issues</p>
@@ -319,13 +378,24 @@
           </div>
           <h3 id="emptyTitle" class="font-display font-bold text-base text-slate-800">No matching civic issues</h3>
           <p id="emptySub" class="text-sm text-slate-500 max-w-md mx-auto">Be the first citizen to report an infrastructure or sanitation issue in this zone.</p>
-          <button
-            type="button"
-            onclick="openReportModal()"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-civic-700 hover:bg-civic-800 text-white text-sm font-semibold transition cursor-pointer"
-          >
-            <span id="emptyCta">+ Report an Issue</span>
-          </button>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button
+              id="emptyPrimaryCtaBtn"
+              type="button"
+              onclick="openReportModal()"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-civic-700 hover:bg-civic-800 text-white text-sm font-semibold transition cursor-pointer"
+            >
+              <span id="emptyCta">+ Report an Issue</span>
+            </button>
+            <button
+              id="emptySignInCtaBtn"
+              type="button"
+              onclick="openAuthModal()"
+              class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-civic-300 bg-civic-50 hover:bg-civic-100 text-civic-800 text-sm font-semibold transition cursor-pointer"
+            >
+              <span id="emptySignInCta">Sign In to Track My Reports</span>
+            </button>
+          </div>
         </div>
 
         <!-- Feed Container -->
@@ -338,13 +408,215 @@
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 mt-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <p id="footerCopy">Hyderabadwala • Built for citizens of Hyderabad, Sindh, Pakistan</p>
+      <p id="footerCopy">Hyderabadwala V2.0 • Built for citizens of Hyderabad, Sindh, Pakistan</p>
       <p id="footerMeta">AI-verified civic reporting • OpenStreetMap &amp; Nominatim</p>
     </div>
   </footer>
 
   <!-- ========================================================= -->
-  <!-- MODAL 1: REPORT ISSUE                                     -->
+  <!-- MODAL 1: CITIZEN ACCOUNT (SIGN UP / LOGIN / GOOGLE / GUEST)-->
+  <!-- ========================================================= -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+        <!-- Header -->
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-civic-50 to-white">
+          <div>
+            <h3 id="authModalTitle" class="font-display font-bold text-lg text-slate-900">Hyderabadwala Citizen Account</h3>
+            <p id="authModalSub" class="text-xs text-slate-500">Earn +10 Civic Points per verified report &amp; track your issues</p>
+          </div>
+          <button id="closeAuthModalBtn" type="button" class="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 transition cursor-pointer" aria-label="Close">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <!-- Google OAuth Button -->
+          <button
+            id="googleAuthBtn"
+            type="button"
+            class="w-full inline-flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-bold text-slate-800 shadow-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+              <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"/>
+              <path fill="#34A853" d="M3.6 7.5l3.2 2.3C7.7 7.6 9.7 6 12 6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5c-3.7 0-6.9 2.1-8.4 5z"/>
+              <path fill="#FBBC05" d="M12 21.5c2.6 0 4.8-.9 6.4-2.4l-3-2.5c-.8.6-1.9 1-3.4 1-3.9 0-5.2-2.6-5.4-3.9l-3.2 2.5c1.5 3.1 4.7 5.3 8.6 5.3z"/>
+              <path fill="#4285F4" d="M21.1 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.4c-.3 1.3-1 2.4-2 3.1l3 2.5c1.8-1.6 2.7-4 2.7-7.9z"/>
+            </svg>
+            <span id="googleAuthLabel">Continue with Google</span>
+          </button>
+
+          <div class="relative flex items-center">
+            <div class="flex-grow border-t border-slate-200"></div>
+            <span id="authDividerLabel" class="mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">or with email</span>
+            <div class="flex-grow border-t border-slate-200"></div>
+          </div>
+
+          <!-- Login / Sign Up Switcher -->
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button id="authTabLogin" type="button" class="py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition cursor-pointer">
+              Login
+            </button>
+            <button id="authTabSignup" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              Create Account
+            </button>
+          </div>
+
+          <!-- Error / Info Box -->
+          <div id="authAlertBox" class="hidden rounded-xl border p-3 text-xs font-semibold"></div>
+
+          <!-- Email / Password Form -->
+          <form id="authForm" class="space-y-3">
+            <div id="authFullNameWrap" class="hidden">
+              <label for="authFullName" id="lblAuthFullName" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+              <input id="authFullName" type="text" placeholder="e.g. Bilal Memon" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600" />
+            </div>
+
+            <div id="authHomeZoneWrap" class="hidden">
+              <label for="authHomeZone" id="lblAuthHomeZone" class="block text-xs font-semibold text-slate-700 mb-1">Home Zone</label>
+              <select id="authHomeZone" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600">
+                <option value="Latifabad">Latifabad</option>
+                <option value="Qasimabad">Qasimabad</option>
+                <option value="Hyderabad City">City (Hyderabad City)</option>
+                <option value="Hirabad">Hirabad</option>
+                <option value="Cantt">Cantt</option>
+                <option value="Kotri / Jamshoro">Kotri (Kotri / Jamshoro)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="authEmail" id="lblAuthEmail" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+              <input id="authEmail" type="email" required placeholder="citizen@example.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600" />
+            </div>
+
+            <div>
+              <label for="authPassword" id="lblAuthPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+              <input id="authPassword" type="password" required minlength="6" placeholder="Min 6 characters" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600" />
+            </div>
+
+            <button
+              id="authSubmitBtn"
+              type="submit"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-civic-700 hover:bg-civic-800 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition cursor-pointer"
+            >
+              <span id="authSubmitSpinner" class="hidden w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+              <span id="authSubmitText">Sign In</span>
+            </button>
+          </form>
+
+          <!-- Guest Mode -->
+          <div class="pt-2 border-t border-slate-100 text-center">
+            <button
+              id="guestAuthBtn"
+              type="button"
+              class="w-full px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition cursor-pointer"
+            >
+              Continue as Guest
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- DRAWER: CITIZEN PROFILE & LOGOUT                          -->
+  <!-- ========================================================= -->
+  <div id="profileDrawer" class="hidden fixed inset-0 z-50">
+    <div id="profileDrawerBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"></div>
+    <aside class="fixed top-0 right-0 h-full w-full max-w-sm bg-white shadow-2xl border-l border-slate-200 flex flex-col z-10">
+      <!-- Drawer Header -->
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 id="profileDrawerTitle" class="font-display font-bold text-base text-slate-900">Citizen Profile</h3>
+        <button id="closeProfileDrawerBtn" type="button" class="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 transition cursor-pointer" aria-label="Close">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Drawer Body -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <!-- Identity & Civic Points Card -->
+        <div class="rounded-2xl bg-gradient-to-br from-civic-700 to-civic-900 text-white p-4 space-y-3 shadow-md">
+          <div class="flex items-center gap-3">
+            <div id="profileAvatar" class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-lg font-extrabold shrink-0">C</div>
+            <div class="min-w-0">
+              <p id="profileDisplayName" class="font-display font-bold text-base truncate">Citizen</p>
+              <p id="profileEmailText" class="text-xs text-civic-100 truncate">email@example.com</p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between bg-white/10 rounded-xl px-3.5 py-2.5">
+            <div>
+              <p id="profilePointsLabel" class="text-[11px] uppercase tracking-wider text-civic-100 font-semibold">Civic Points</p>
+              <p id="profilePointsValue" class="text-2xl font-display font-extrabold text-amber-300">0</p>
+            </div>
+            <span id="profilePointsHint" class="text-[11px] text-right text-civic-100 max-w-[140px]">+10 pts per verified issue reported</span>
+          </div>
+        </div>
+
+        <!-- Edit Profile Form -->
+        <form id="profileForm" class="space-y-4">
+          <div>
+            <label for="profileFullName" id="lblProfileFullName" class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+            <input id="profileFullName" type="text" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600" />
+          </div>
+
+          <div>
+            <label for="profileHomeZone" id="lblProfileHomeZone" class="block text-xs font-bold text-slate-700 mb-1">Home Zone</label>
+            <select id="profileHomeZone" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600">
+              <option value="Latifabad">Latifabad</option>
+              <option value="Qasimabad">Qasimabad</option>
+              <option value="Hyderabad City">City (Hyderabad City)</option>
+              <option value="Hirabad">Hirabad</option>
+              <option value="Cantt">Cantt</option>
+              <option value="Kotri / Jamshoro">Kotri (Kotri / Jamshoro)</option>
+            </select>
+          </div>
+
+          <button
+            id="saveProfileBtn"
+            type="submit"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-civic-700 hover:bg-civic-800 text-white text-sm font-bold shadow-sm transition cursor-pointer"
+          >
+            <span id="saveProfileText">Save Profile</span>
+          </button>
+        </form>
+
+        <button
+          id="viewMyReportsFromProfileBtn"
+          type="button"
+          class="w-full px-4 py-2.5 rounded-xl border border-civic-200 bg-civic-50 hover:bg-civic-100 text-civic-800 text-xs font-bold transition cursor-pointer"
+        >
+          View My Reported Issues
+        </button>
+      </div>
+
+      <!-- Drawer Footer / Logout -->
+      <div class="p-5 border-t border-slate-100 bg-slate-50">
+        <button
+          id="logoutBtn"
+          type="button"
+          class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-sm font-bold transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span id="logoutBtnText">Logout</span>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: REPORT ISSUE                                     -->
   <!-- ========================================================= -->
   <div id="reportModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6">
     <div class="min-h-full flex items-center justify-center">
@@ -364,6 +636,14 @@
         </div>
 
         <form id="reportForm" class="p-5 space-y-5">
+          <!-- Reporter Banner -->
+          <div id="reportIdentityBanner" class="rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 bg-slate-100 text-slate-700">
+            <span id="reportIdentityText">Reporting as Guest Citizen</span>
+            <button id="reportIdentityActionBtn" type="button" onclick="closeReportModal(); openAuthModal();" class="text-civic-700 hover:underline font-bold cursor-pointer">
+              Sign in for +10 pts
+            </button>
+          </div>
+
           <!-- Step 1: Photo Capture / Upload -->
           <div class="space-y-2.5">
             <label id="lblStepPhoto" class="block text-sm font-bold text-slate-800">1. Issue Photo *</label>
@@ -517,7 +797,7 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODAL 2: MARK RESOLVED (UPLOAD AFTER PHOTO)               -->
+  <!-- MODAL 3: MARK RESOLVED (UPLOAD AFTER PHOTO)               -->
   <!-- ========================================================= -->
   <div id="resolveModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6">
     <div class="min-h-full flex items-center justify-center">
@@ -589,13 +869,12 @@
   <!-- APPLICATION SCRIPT                                        -->
   <!-- ========================================================= -->
   <script>
-    // 1. Direct Supabase Initialization
+    // 1. Direct Supabase Connection
     const SUPABASE_URL = 'https://qhezsqaopvuiidqbhrbt.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_1AIp_EuB4RBRC2IMWGu0xg_GbgssANS';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const HYD_CENTER = [25.3960, 68.3578];
-    const HYD_ZONES = ['Latifabad', 'Qasimabad', 'Hyderabad City', 'Hirabad', 'Cantt', 'Kotri / Jamshoro'];
     const ISSUE_CATEGORIES = [
       'Open Gutter',
       'Broken Road',
@@ -608,14 +887,21 @@
     // App State
     let currentLang = localStorage.getItem('hyderabadwala_lang') || 'en';
     let allReports = [];
+    let activeFeedTab = 'ALL'; // 'ALL' | 'MINE'
     let mainMap = null;
     let markersLayer = null;
     let markerById = {};
     let pickerMap = null;
     let pickerMarker = null;
 
-    let compressedReportImage = null; // { blob, dataUrl, sizeKB }
-    let compressedResolveImage = null; // { blob, dataUrl, sizeKB }
+    // Auth & Citizen Profile State
+    let currentUser = null;
+    let currentProfile = null; // { id, full_name, home_zone, points }
+    let isGuestMode = localStorage.getItem('hyderabadwala_guest') === '1';
+    let authModalMode = 'login'; // 'login' | 'signup'
+
+    let compressedReportImage = null;
+    let compressedResolveImage = null;
     let activeResolveReportId = null;
 
     // 2. Bilingual Dictionary (English / Roman Urdu)
@@ -623,6 +909,8 @@
       en: {
         langToggleLabel: 'Roman Urdu',
         navSubtitle: 'Civic Action & Issue Tracker',
+        authSignInLabel: 'Sign In',
+        guestLabel: 'Guest Mode',
         reportBtnLabel: 'Report Issue',
         statTotalLabel: 'Total Reports',
         statTotalSub: 'Logged across Hyderabad',
@@ -642,14 +930,41 @@
         legendOpen: 'Open',
         legendConfirmed: 'Confirmed',
         legendResolved: 'Resolved',
+        tabAllLabel: 'All Hyderabad Reports',
+        tabMyLabel: 'My Reports',
+        mySummaryTitle: 'Your Citizen Impact:',
         feedTitle: 'Community Issue Feed',
         feedHint: 'Tap Confirm (+1) to verify local issues',
         loadingText: 'Loading Hyderabad civic reports...',
         emptyTitle: 'No matching civic issues',
         emptySub: 'Be the first citizen to report an infrastructure or sanitation issue in this zone.',
+        emptyMyTitle: 'You have not reported any issues yet',
+        emptyMySub: 'Submit your first verified civic issue to earn +10 Civic Points and track its resolution here.',
+        emptyGuestMyTitle: 'Sign in to view your personal reports',
+        emptyGuestMySub: 'Create a free Citizen Account or sign in with Google to track every issue you report and earn Civic Points.',
         emptyCta: '+ Report an Issue',
-        footerCopy: 'Hyderabadwala • Built for citizens of Hyderabad, Sindh, Pakistan',
+        emptySignInCta: 'Sign In to Track My Reports',
+        footerCopy: 'Hyderabadwala V2.0 • Built for citizens of Hyderabad, Sindh, Pakistan',
         footerMeta: 'AI-verified civic reporting • OpenStreetMap & Nominatim',
+        authModalTitle: 'Hyderabadwala Citizen Account',
+        authModalSub: 'Earn +10 Civic Points per verified report & track your issues',
+        googleAuthLabel: 'Continue with Google',
+        authDividerLabel: 'or with email',
+        authTabLogin: 'Login',
+        authTabSignup: 'Create Account',
+        lblAuthFullName: 'Full Name',
+        lblAuthHomeZone: 'Home Zone',
+        lblAuthEmail: 'Email Address',
+        lblAuthPassword: 'Password',
+        guestAuthBtn: 'Continue as Guest',
+        profileDrawerTitle: 'Citizen Profile',
+        profilePointsLabel: 'Civic Points',
+        profilePointsHint: '+10 pts per verified issue reported',
+        lblProfileFullName: 'Full Name',
+        lblProfileHomeZone: 'Home Zone',
+        saveProfileText: 'Save Profile',
+        viewMyReportsFromProfileBtn: 'View My Reported Issues',
+        logoutBtnText: 'Logout',
         modalReportTitle: 'Report a Civic Issue',
         modalReportSub: 'Photo is AI-checked & compressed automatically under 150KB',
         lblStepPhoto: '1. Issue Photo *',
@@ -674,6 +989,7 @@
         resolveBtnText: 'Upload & Mark Resolved',
         resolvingBtnText: 'Uploading Fix Photo...',
         aiVerifiedBadge: 'AI Verified',
+        reportedBy: 'Reported by',
         confirmBtn: 'Confirm Issue (+1)',
         confirmedDone: 'Confirmed',
         markResolvedBtn: 'Mark Resolved (Upload After Photo)',
@@ -698,6 +1014,8 @@
       ur: {
         langToggleLabel: 'English',
         navSubtitle: 'Shehri Masail Aur Hal Portal',
+        authSignInLabel: 'Sign In',
+        guestLabel: 'Mehmaan (Guest)',
         reportBtnLabel: 'Masla Report Karein',
         statTotalLabel: 'Kul Reports',
         statTotalSub: 'Poore Hyderabad se darj',
@@ -717,14 +1035,41 @@
         legendOpen: 'Khula / Open',
         legendConfirmed: 'Tasdeeq Shuda',
         legendResolved: 'Hal Shuda',
+        tabAllLabel: 'Tamam Hyderabad Reports',
+        tabMyLabel: 'Meri Reports',
+        mySummaryTitle: 'Aap Ki Shehri Koshish:',
         feedTitle: 'Awami Masail Feed',
         feedHint: 'Maslay ki tasdeeq ke liye Confirm (+1) dabayein',
         loadingText: 'Hyderabad ki reports load ho rahi hain...',
         emptyTitle: 'Koi mutaliqa masla nahi mila',
         emptySub: 'Is ilaqay mein koi bhi sarak, gutter ya safai ka masla pehle report karein.',
+        emptyMyTitle: 'Aap ne abhi tak koi masla report nahi kiya',
+        emptyMySub: 'Apna pehla masla report karein, +10 Civic Points hasil karein aur yahan status track karein.',
+        emptyGuestMyTitle: 'Apni reports dekhne ke liye Sign In karein',
+        emptyGuestMySub: 'Apna muft Citizen Account banayein ya Google se Sign In karein taa ke apni reports aur Civic Points dekh sakein.',
         emptyCta: '+ Masla Report Karein',
-        footerCopy: 'Hyderabadwala • Hyderabad, Sindh ke shehriyon ke liye',
+        emptySignInCta: 'Meri Reports Ke Liye Sign In',
+        footerCopy: 'Hyderabadwala V2.0 • Hyderabad, Sindh ke shehriyon ke liye',
         footerMeta: 'AI se tasdeeq shuda • OpenStreetMap aur Nominatim',
+        authModalTitle: 'Hyderabadwala Shehri Account',
+        authModalSub: 'Har tasdeeq shuda report par +10 Civic Points hasil karein',
+        googleAuthLabel: 'Google Se Jaari Rakhein',
+        authDividerLabel: 'ya email ke zariye',
+        authTabLogin: 'Login',
+        authTabSignup: 'Naya Account',
+        lblAuthFullName: 'Poora Naam',
+        lblAuthHomeZone: 'Ghar Ka Zone',
+        lblAuthEmail: 'Email Pata',
+        lblAuthPassword: 'Password',
+        guestAuthBtn: 'Guest Ke Tor Par Jaari Rakhein',
+        profileDrawerTitle: 'Shehri Profile',
+        profilePointsLabel: 'Civic Points',
+        profilePointsHint: 'Har report par +10 points milte hain',
+        lblProfileFullName: 'Poora Naam',
+        lblProfileHomeZone: 'Ghar Ka Zone',
+        saveProfileText: 'Profile Mehfooz Karein',
+        viewMyReportsFromProfileBtn: 'Meri Report Shuda Masail Dekhein',
+        logoutBtnText: 'Logout Karein',
         modalReportTitle: 'Naya Shehri Masla Report Karein',
         modalReportSub: 'Photo AI se check aur 150KB se kam size mein compress hoti hai',
         lblStepPhoto: '1. Maslay Ki Photo *',
@@ -749,6 +1094,7 @@
         resolveBtnText: 'Upload Karein Aur Hal Mark Karein',
         resolvingBtnText: 'Photo Upload Ho Rahi Hai...',
         aiVerifiedBadge: 'AI Tasdeeq Shuda',
+        reportedBy: 'Report kuninda:',
         confirmBtn: 'Masla Confirm Karein (+1)',
         confirmedDone: 'Aap Ne Confirm Kiya',
         markResolvedBtn: 'Hal Shuda Mark Karein (Baad Ki Photo)',
@@ -855,7 +1201,385 @@
       return 'Hyderabad City';
     }
 
-    // 4. HTML5 Canvas Client-Side Image Compression (Max 800px width, JPEG 0.7, under ~150KB)
+    function getDisplayNameForUser() {
+      if (!currentUser) return isGuestMode ? 'Guest Citizen' : 'Hyderabad Citizen';
+      return (
+        currentProfile?.full_name ||
+        currentUser.user_metadata?.full_name ||
+        currentUser.user_metadata?.name ||
+        currentUser.email?.split('@')[0] ||
+        'Verified Citizen'
+      );
+    }
+
+    // 4. Authentication & Citizen Profiles (Supabase Auth + citizen_profiles)
+    async function syncUserSession(session) {
+      currentUser = session?.user || null;
+
+      if (!currentUser) {
+        currentProfile = null;
+        updateAuthUI();
+        renderFilteredView();
+        return;
+      }
+
+      isGuestMode = false;
+      localStorage.removeItem('hyderabadwala_guest');
+
+      await loadOrCreateCitizenProfile(currentUser);
+      updateAuthUI();
+      renderFilteredView();
+    }
+
+    async function loadOrCreateCitizenProfile(user) {
+      try {
+        const { data, error } = await supabaseClient
+          .from('citizen_profiles')
+          .select('*')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (error) {
+          console.warn('citizen_profiles read warning:', error.message);
+        }
+
+        if (data) {
+          currentProfile = data;
+          return;
+        }
+
+        // Create default profile row for newly signed up / Google OAuth user
+        const defaultName =
+          user.user_metadata?.full_name ||
+          user.user_metadata?.name ||
+          user.email?.split('@')[0] ||
+          'Hyderabad Citizen';
+
+        const pendingZone = localStorage.getItem('hyderabadwala_pending_zone') || 'Latifabad';
+        const pendingName = localStorage.getItem('hyderabadwala_pending_name') || defaultName;
+
+        const { data: created, error: upsertErr } = await supabaseClient
+          .from('citizen_profiles')
+          .upsert(
+            {
+              id: user.id,
+              full_name: pendingName,
+              home_zone: pendingZone,
+              points: 0
+            },
+            { onConflict: 'id' }
+          )
+          .select()
+          .single();
+
+        localStorage.removeItem('hyderabadwala_pending_zone');
+        localStorage.removeItem('hyderabadwala_pending_name');
+
+        if (!upsertErr && created) {
+          currentProfile = created;
+        } else {
+          currentProfile = {
+            id: user.id,
+            full_name: pendingName,
+            home_zone: pendingZone,
+            points: 0
+          };
+        }
+      } catch (err) {
+        console.error('Profile sync error:', err);
+      }
+    }
+
+    async function awardCivicPoints(amount = 10) {
+      if (!currentUser) return;
+      try {
+        // Fetch latest points so concurrent actions don't clobber balance
+        const { data: freshProfile } = await supabaseClient
+          .from('citizen_profiles')
+          .select('points, full_name, home_zone')
+          .eq('id', currentUser.id)
+          .maybeSingle();
+
+        const basePoints = freshProfile?.points ?? currentProfile?.points ?? 0;
+        const nextPoints = basePoints + amount;
+
+        const { data: updated, error } = await supabaseClient
+          .from('citizen_profiles')
+          .upsert(
+            {
+              id: currentUser.id,
+              full_name: freshProfile?.full_name || getDisplayNameForUser(),
+              home_zone: freshProfile?.home_zone || currentProfile?.home_zone || 'Latifabad',
+              points: nextPoints
+            },
+            { onConflict: 'id' }
+          )
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        currentProfile = updated || { ...(currentProfile || {}), points: nextPoints };
+        updateAuthUI();
+      } catch (err) {
+        console.warn('Could not award points in citizen_profiles:', err.message);
+      }
+    }
+
+    function updateAuthUI() {
+      const signInBtn = document.getElementById('authSignInBtn');
+      const userBtn = document.getElementById('userAccountBtn');
+
+      if (currentUser) {
+        const displayName = getDisplayNameForUser();
+        const points = currentProfile?.points ?? 0;
+        const initial = displayName.trim().charAt(0).toUpperCase() || 'C';
+
+        signInBtn.classList.add('hidden');
+        userBtn.classList.remove('hidden');
+        userBtn.classList.add('inline-flex');
+
+        document.getElementById('navUserAvatar').textContent = initial;
+        document.getElementById('navUserName').textContent = displayName;
+        document.getElementById('navUserPoints').textContent = `★ ${points} pts`;
+
+        // Update Profile Drawer fields
+        document.getElementById('profileAvatar').textContent = initial;
+        document.getElementById('profileDisplayName').textContent = displayName;
+        document.getElementById('profileEmailText').textContent = currentUser.email || '';
+        document.getElementById('profilePointsValue').textContent = points;
+        document.getElementById('profileFullName').value = displayName;
+        document.getElementById('profileHomeZone').value = currentProfile?.home_zone || 'Latifabad';
+
+        // Update Report Modal Banner
+        const banner = document.getElementById('reportIdentityBanner');
+        banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 bg-civic-50 text-civic-900 border border-civic-200';
+        document.getElementById('reportIdentityText').textContent =
+          currentLang === 'ur'
+            ? `Report kuninda: ${displayName} (+10 Civic Points milenge)`
+            : `Reporting as ${displayName} (+10 Civic Points on submit)`;
+        document.getElementById('reportIdentityActionBtn').classList.add('hidden');
+      } else {
+        signInBtn.classList.remove('hidden');
+        userBtn.classList.add('hidden');
+        userBtn.classList.remove('inline-flex');
+
+        document.getElementById('authSignInLabel').textContent = isGuestMode ? t('guestLabel') : t('authSignInLabel');
+
+        // Update Report Modal Banner
+        const banner = document.getElementById('reportIdentityBanner');
+        banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 bg-slate-100 text-slate-700';
+        document.getElementById('reportIdentityText').textContent =
+          currentLang === 'ur' ? 'Mehmaan (Guest) ke tor par report kar rahe hain' : 'Reporting as Guest Citizen';
+        const actBtn = document.getElementById('reportIdentityActionBtn');
+        actBtn.classList.remove('hidden');
+        actBtn.textContent = currentLang === 'ur' ? '+10 pts ke liye Sign In karein' : 'Sign in for +10 pts';
+      }
+
+      updateMyReportsCounters();
+    }
+
+    function openAuthModal() {
+      hideAuthAlert();
+      document.getElementById('authModal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function setAuthMode(mode) {
+      authModalMode = mode;
+      const isSignup = mode === 'signup';
+      const loginTab = document.getElementById('authTabLogin');
+      const signupTab = document.getElementById('authTabSignup');
+
+      loginTab.className = isSignup
+        ? 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer'
+        : 'py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition cursor-pointer';
+
+      signupTab.className = isSignup
+        ? 'py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition cursor-pointer'
+        : 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+
+      document.getElementById('authFullNameWrap').classList.toggle('hidden', !isSignup);
+      document.getElementById('authHomeZoneWrap').classList.toggle('hidden', !isSignup);
+      document.getElementById('authFullName').required = isSignup;
+
+      document.getElementById('authSubmitText').textContent = isSignup
+        ? (currentLang === 'ur' ? 'Account Banayein' : 'Create Citizen Account')
+        : (currentLang === 'ur' ? 'Login Karein' : 'Sign In');
+      hideAuthAlert();
+    }
+
+    function showAuthAlert(msg, isError = true) {
+      const box = document.getElementById('authAlertBox');
+      box.className = `rounded-xl border p-3 text-xs font-semibold ${
+        isError ? 'bg-red-50 border-red-200 text-red-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+      }`;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideAuthAlert() {
+      document.getElementById('authAlertBox').classList.add('hidden');
+    }
+
+    async function handleEmailAuthSubmit(e) {
+      e.preventDefault();
+      hideAuthAlert();
+
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const fullName = document.getElementById('authFullName').value.trim();
+      const homeZone = document.getElementById('authHomeZone').value;
+
+      const btn = document.getElementById('authSubmitBtn');
+      const spinner = document.getElementById('authSubmitSpinner');
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+
+      try {
+        if (authModalMode === 'signup') {
+          if (fullName) localStorage.setItem('hyderabadwala_pending_name', fullName);
+          if (homeZone) localStorage.setItem('hyderabadwala_pending_zone', homeZone);
+
+          const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: {
+              data: { full_name: fullName || email.split('@')[0], home_zone: homeZone }
+            }
+          });
+
+          if (error) throw error;
+
+          if (data?.user && data?.session) {
+            await syncUserSession(data.session);
+            closeAuthModal();
+            showToast(
+              currentLang === 'ur' ? 'Khush amdeed! Account ban gaya.' : 'Welcome to Hyderabadwala! Account created.',
+              'success'
+            );
+          } else {
+            showAuthAlert(
+              currentLang === 'ur'
+                ? 'Tasdeeqi email bhej di gayi hai. Meherbani kar ke apna inbox check karein.'
+                : 'Confirmation email sent! Please check your inbox to verify your email.',
+              false
+            );
+          }
+        } else {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+
+          await syncUserSession(data.session);
+          closeAuthModal();
+          showToast(
+            currentLang === 'ur' ? 'Aap kamyabi se login ho gaye!' : 'Signed in successfully!',
+            'success'
+          );
+        }
+      } catch (err) {
+        showAuthAlert(err.message || 'Authentication failed.');
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+      }
+    }
+
+    async function handleGoogleOAuth() {
+      try {
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: window.location.origin }
+        });
+        if (error) throw error;
+      } catch (err) {
+        showAuthAlert(err.message || 'Google Sign-In failed.');
+      }
+    }
+
+    function handleContinueAsGuest() {
+      isGuestMode = true;
+      localStorage.setItem('hyderabadwala_guest', '1');
+      updateAuthUI();
+      closeAuthModal();
+      showToast(
+        currentLang === 'ur' ? 'Guest mode faal ho gaya.' : 'Continuing in Guest mode.',
+        'info'
+      );
+    }
+
+    function openProfileDrawer() {
+      if (!currentUser) {
+        openAuthModal();
+        return;
+      }
+      document.getElementById('profileDrawer').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeProfileDrawer() {
+      document.getElementById('profileDrawer').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    async function handleSaveProfile(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const fullName = document.getElementById('profileFullName').value.trim();
+      const homeZone = document.getElementById('profileHomeZone').value;
+      const btn = document.getElementById('saveProfileBtn');
+      btn.disabled = true;
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('citizen_profiles')
+          .upsert(
+            {
+              id: currentUser.id,
+              full_name: fullName,
+              home_zone: homeZone,
+              points: currentProfile?.points ?? 0
+            },
+            { onConflict: 'id' }
+          )
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        currentProfile = data;
+        updateAuthUI();
+        showToast(
+          currentLang === 'ur' ? 'Profile mehfooz ho gayi!' : 'Citizen profile updated!',
+          'success'
+        );
+      } catch (err) {
+        showToast(`Failed to update profile: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleLogout() {
+      await supabaseClient.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      closeProfileDrawer();
+      if (activeFeedTab === 'MINE') {
+        setFeedTab('ALL');
+      }
+      updateAuthUI();
+      renderFilteredView();
+      showToast(currentLang === 'ur' ? 'Aap logout ho gaye hain.' : 'Logged out.', 'info');
+    }
+
+    // 5. HTML5 Canvas Client-Side Image Compression (Max 800px width, JPEG 0.7, under ~150KB)
     async function compressImageFile(file) {
       return new Promise((resolve, reject) => {
         if (!file || !file.type.startsWith('image/')) {
@@ -891,7 +1615,6 @@
 
             let result = await renderCanvas(maxWidth, quality);
 
-            // Step down quality / dimensions if still above 150KB
             const qualitySteps = [0.6, 0.5, 0.42];
             for (const q of qualitySteps) {
               if (result.blob.size <= MAX_BYTES) break;
@@ -914,14 +1637,20 @@
       });
     }
 
-    // 5. Language Switching
+    // 6. Language Switching
     function applyTranslations() {
       const textIds = [
         'langToggleLabel', 'navSubtitle', 'reportBtnLabel',
         'statTotalLabel', 'statTotalSub', 'statVerifiedLabel', 'statVerifiedSub',
         'statResolvedLabel', 'statResolvedSub', 'zoneFilterLabel', 'categoryFilterLabel',
-        'statusFilterLabel', 'mapTitle', 'feedTitle', 'feedHint', 'loadingText',
-        'emptyTitle', 'emptySub', 'emptyCta', 'footerCopy', 'footerMeta',
+        'statusFilterLabel', 'mapTitle', 'tabAllLabel', 'tabMyLabel', 'mySummaryTitle',
+        'feedTitle', 'feedHint', 'loadingText', 'emptyCta', 'emptySignInCta',
+        'footerCopy', 'footerMeta', 'authModalTitle', 'authModalSub',
+        'googleAuthLabel', 'authDividerLabel', 'authTabLogin', 'authTabSignup',
+        'lblAuthFullName', 'lblAuthHomeZone', 'lblAuthEmail', 'lblAuthPassword',
+        'guestAuthBtn', 'profileDrawerTitle', 'profilePointsLabel', 'profilePointsHint',
+        'lblProfileFullName', 'lblProfileHomeZone', 'saveProfileText',
+        'viewMyReportsFromProfileBtn', 'logoutBtnText',
         'modalReportTitle', 'modalReportSub', 'lblStepPhoto', 'lblTakeCamera',
         'lblChooseFile', 'photoCompressHint', 'retakePhotoBtn', 'lblStepLocation',
         'lblUseGps', 'lblPickMap', 'lblPickerHint', 'lblStreetAddress',
@@ -942,7 +1671,6 @@
       document.getElementById('cancelReportBtn').textContent = t('cancel');
       document.getElementById('cancelResolveBtn').textContent = t('cancel');
 
-      // Update filter dropdown labels while keeping canonical DB values
       const zf = document.getElementById('zoneFilter');
       zf.options[0].textContent = t('allZones');
 
@@ -966,10 +1694,12 @@
         sf.options[i].textContent = I18N[currentLang].statusLabels[val] || val;
       }
 
+      setAuthMode(authModalMode);
+      updateAuthUI();
       renderFilteredView();
     }
 
-    // 6. Leaflet Map Setup
+    // 7. Leaflet Map Setup
     function initMainMap() {
       mainMap = L.map('hyderabadMap', {
         center: HYD_CENTER,
@@ -1068,7 +1798,7 @@
       setTimeout(() => card.classList.remove('card-highlight'), 2200);
     }
 
-    // 7. Data Loading & Stats
+    // 8. Data Loading, Stats & Tabs ("All Hyderabad Reports" vs "My Reports")
     async function fetchReports() {
       const loadingEl = document.getElementById('feedLoading');
       const refreshIcon = document.getElementById('refreshIcon');
@@ -1083,6 +1813,7 @@
         if (error) throw error;
         allReports = Array.isArray(data) ? data : [];
         updateCityStats();
+        updateMyReportsCounters();
         renderFilteredView();
       } catch (err) {
         console.error('Supabase fetch error:', err);
@@ -1105,12 +1836,57 @@
       document.getElementById('statResolved').textContent = resolved;
     }
 
+    function updateMyReportsCounters() {
+      const mine = currentUser
+        ? allReports.filter((r) => r.user_id && String(r.user_id) === String(currentUser.id))
+        : [];
+
+      document.getElementById('myReportsCountBadge').textContent = mine.length;
+
+      const summaryBar = document.getElementById('myReportsSummaryBar');
+      if (activeFeedTab === 'MINE' && currentUser) {
+        const openCnt = mine.filter((r) => (r.status || 'Open') === 'Open').length;
+        const confCnt = mine.filter((r) => r.status === 'Confirmed').length;
+        const resCnt = mine.filter((r) => r.status === 'Resolved').length;
+
+        document.getElementById('myOpenCount').textContent = `${I18N[currentLang].statusLabels.Open}: ${openCnt}`;
+        document.getElementById('myConfirmedCount').textContent = `${I18N[currentLang].statusLabels.Confirmed}: ${confCnt}`;
+        document.getElementById('myResolvedCount').textContent = `${I18N[currentLang].statusLabels.Resolved}: ${resCnt}`;
+        summaryBar.classList.remove('hidden');
+      } else {
+        summaryBar.classList.add('hidden');
+      }
+    }
+
+    function setFeedTab(tab) {
+      activeFeedTab = tab;
+      const tabAll = document.getElementById('tabAllReports');
+      const tabMy = document.getElementById('tabMyReports');
+      const countBadge = document.getElementById('myReportsCountBadge');
+
+      if (tab === 'ALL') {
+        tabAll.className = 'flex-1 inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-civic-700 text-white shadow-sm transition cursor-pointer';
+        tabMy.className = 'flex-1 inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer';
+        countBadge.className = 'px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-extrabold';
+      } else {
+        tabMy.className = 'flex-1 inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-civic-700 text-white shadow-sm transition cursor-pointer';
+        tabAll.className = 'flex-1 inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer';
+        countBadge.className = 'px-1.5 py-0.5 rounded-md bg-white/20 text-white text-[11px] font-extrabold';
+      }
+
+      updateMyReportsCounters();
+      renderFilteredView();
+    }
+
     function getFilteredReports() {
       const z = document.getElementById('zoneFilter').value;
       const c = document.getElementById('categoryFilter').value;
       const s = document.getElementById('statusFilter').value;
 
       return allReports.filter((r) => {
+        if (activeFeedTab === 'MINE') {
+          if (!currentUser || String(r.user_id) !== String(currentUser.id)) return false;
+        }
         if (z !== 'ALL' && r.zone !== z) return false;
         if (c !== 'ALL' && r.category !== c) return false;
         if (s !== 'ALL' && (r.status || 'Open') !== s) return false;
@@ -1119,6 +1895,7 @@
     }
 
     function renderFilteredView() {
+      updateMyReportsCounters();
       const filtered = getFilteredReports();
       document.getElementById('feedCountBadge').textContent = I18N[currentLang].issuesShown(filtered.length);
       renderFeed(filtered);
@@ -1144,9 +1921,29 @@
     function renderFeed(reports) {
       const feedEl = document.getElementById('reportsFeed');
       const emptyEl = document.getElementById('feedEmpty');
+      const emptyTitle = document.getElementById('emptyTitle');
+      const emptySub = document.getElementById('emptySub');
+      const emptyPrimaryBtn = document.getElementById('emptyPrimaryCtaBtn');
+      const emptySignInBtn = document.getElementById('emptySignInCtaBtn');
 
       if (!reports.length) {
         feedEl.innerHTML = '';
+        if (activeFeedTab === 'MINE' && !currentUser) {
+          emptyTitle.textContent = t('emptyGuestMyTitle');
+          emptySub.textContent = t('emptyGuestMySub');
+          emptyPrimaryBtn.classList.add('hidden');
+          emptySignInBtn.classList.remove('hidden');
+        } else if (activeFeedTab === 'MINE') {
+          emptyTitle.textContent = t('emptyMyTitle');
+          emptySub.textContent = t('emptyMySub');
+          emptyPrimaryBtn.classList.remove('hidden');
+          emptySignInBtn.classList.add('hidden');
+        } else {
+          emptyTitle.textContent = t('emptyTitle');
+          emptySub.textContent = t('emptySub');
+          emptyPrimaryBtn.classList.remove('hidden');
+          emptySignInBtn.classList.add('hidden');
+        }
         emptyEl.classList.remove('hidden');
         return;
       }
@@ -1173,10 +1970,11 @@
         const lng = parseFloat(r.longitude);
         const hasCoords = !Number.isNaN(lat) && !Number.isNaN(lng);
         const waUrl = buildWhatsAppShareUrl(r);
+        const reporterName = r.reporter_name || 'Hyderabad Citizen';
 
         return `
           <article id="report-card-${escapeHtml(r.id)}" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition hover:border-slate-300">
-            <!-- Photo Section (Before or Side-by-Side Before & After) -->
+            <!-- Photo Section -->
             ${isResolved ? `
               <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1">
                 <div class="relative">
@@ -1227,8 +2025,20 @@
                 <p class="text-sm sm:text-[15px] font-medium text-slate-800 leading-relaxed">${escapeHtml(r.summary)}</p>
               ` : ''}
 
-              <!-- Address & Timestamp -->
-              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-0.5">
+              <!-- Reporter Attribution + Timestamp -->
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-600">
+                  <svg class="w-3.5 h-3.5 text-civic-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                  <span>${escapeHtml(t('reportedBy'))} <strong class="text-slate-800">${escapeHtml(reporterName)}</strong></span>
+                </span>
+                <span>${escapeHtml(formatRelativeTime(r.created_at))}</span>
+              </div>
+
+              <!-- Address & Map Link -->
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
@@ -1236,19 +2046,15 @@
                   </svg>
                   <span class="truncate">${escapeHtml(r.address || 'Hyderabad, Pakistan')}</span>
                 </div>
-                <div class="flex items-center gap-3 shrink-0">
-                  ${hasCoords ? `
-                    <button type="button" onclick="focusReportOnMap('${escapeHtml(r.id)}', ${lat}, ${lng})" class="text-civic-700 hover:text-civic-800 font-semibold cursor-pointer">
-                      ${escapeHtml(t('focusMap'))}
-                    </button>
-                  ` : ''}
-                  <span>${escapeHtml(formatRelativeTime(r.created_at))}</span>
-                </div>
+                ${hasCoords ? `
+                  <button type="button" onclick="focusReportOnMap('${escapeHtml(r.id)}', ${lat}, ${lng})" class="text-civic-700 hover:text-civic-800 font-semibold shrink-0 cursor-pointer">
+                    ${escapeHtml(t('focusMap'))}
+                  </button>
+                ` : ''}
               </div>
 
               <!-- Action Buttons -->
               <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                <!-- Confirm Issue (+1) -->
                 <button
                   type="button"
                   onclick="confirmReport('${escapeHtml(r.id)}')"
@@ -1265,7 +2071,6 @@
                   <span class="px-1.5 py-0.5 rounded-md bg-white/90 text-amber-900 font-extrabold">${confirmCount}</span>
                 </button>
 
-                <!-- Mark Resolved (Upload After Photo) -->
                 ${status !== 'Resolved' ? `
                   <button
                     type="button"
@@ -1279,7 +2084,6 @@
                   </button>
                 ` : ''}
 
-                <!-- Share on WhatsApp -->
                 <a
                   href="${escapeHtml(waUrl)}"
                   target="_blank"
@@ -1298,7 +2102,7 @@
       }).join('');
     }
 
-    // 8. Community Confirm (+1 -> Auto 'Confirmed' at 3)
+    // 9. Community Confirm (+1 -> Auto 'Confirmed' at 3)
     async function confirmReport(reportId) {
       const confirmedIds = getConfirmedIds();
       if (confirmedIds.includes(reportId)) return;
@@ -1346,8 +2150,12 @@
       }
     }
 
-    // 9. Report Modal, GPS, Nominatim & Picker Map
+    // 10. Report Modal, GPS, Nominatim & Picker Map
     function openReportModal() {
+      updateAuthUI();
+      if (currentProfile?.home_zone) {
+        document.getElementById('reportZone').value = currentProfile.home_zone;
+      }
       document.getElementById('reportModal').classList.remove('hidden');
       document.body.classList.add('overflow-hidden');
       hideAiAlert();
@@ -1471,7 +2279,6 @@
       );
     }
 
-    // Handle Report Photo Selection & Compression
     async function handleReportPhotoSelect(file) {
       if (!file) return;
       hideAiAlert();
@@ -1499,7 +2306,7 @@
       document.getElementById('photoCompressHint').classList.remove('hidden');
     }
 
-    // Submit New Report -> AI Verify -> Supabase Storage -> Supabase DB Insert
+    // Submit New Report -> AI Verify -> Supabase Storage -> civic_reports Insert + +10 Civic Points
     async function handleReportSubmit(e) {
       e.preventDefault();
       hideAiAlert();
@@ -1552,7 +2359,6 @@
           return;
         }
 
-        // Auto-apply AI detected category if valid
         const finalCategory = ISSUE_CATEGORIES.includes(verifyData.detected_category)
           ? verifyData.detected_category
           : categoryHint;
@@ -1575,8 +2381,11 @@
 
         const imageUrl = publicUrlData.publicUrl;
 
-        // Step C: Insert report row into civic_reports
+        // Step C: Insert report row into civic_reports linked to user_id & reporter_name
+        const reporterName = currentUser ? getDisplayNameForUser() : 'Guest Citizen';
         const newReportPayload = {
+          user_id: currentUser ? currentUser.id : null,
+          reporter_name: reporterName,
           category: finalCategory,
           zone,
           address: address || `${zone}, Hyderabad, Pakistan`,
@@ -1601,12 +2410,23 @@
         updateCityStats();
         renderFilteredView();
 
-        showToast(
-          currentLang === 'ur'
-            ? 'Shukriya! Report AI verify ho kar map par shamil ho gayi.'
-            : 'Report AI-verified and published to the Hyderabad map!',
-          'success'
-        );
+        // Step D: Award +10 Civic Points in citizen_profiles for logged-in users
+        if (currentUser) {
+          await awardCivicPoints(10);
+          showToast(
+            currentLang === 'ur'
+              ? 'Shukriya! Report darj ho gayi aur aap ko +10 Civic Points mile!'
+              : 'Report verified & published! You earned +10 Civic Points!',
+            'success'
+          );
+        } else {
+          showToast(
+            currentLang === 'ur'
+              ? 'Shukriya! Report AI verify ho kar map par shamil ho gayi.'
+              : 'Report AI-verified and published to the Hyderabad map!',
+            'success'
+          );
+        }
 
         resetReportPhoto();
         document.getElementById('reportForm').reset();
@@ -1622,7 +2442,7 @@
       }
     }
 
-    // 10. Mark Resolved (Upload After Photo) Modal Flow
+    // 11. Mark Resolved (Upload After Photo) Modal Flow
     function openResolveModal(reportId) {
       const report = allReports.find((r) => String(r.id) === String(reportId));
       if (!report) return;
@@ -1728,10 +2548,19 @@
       }
     }
 
-    // 11. Event Bindings & Boot
-    document.addEventListener('DOMContentLoaded', () => {
+    // 12. Event Bindings & Boot
+    document.addEventListener('DOMContentLoaded', async () => {
       initMainMap();
       applyTranslations();
+
+      // Initialize Auth Session & Listen for OAuth / Login changes
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      await syncUserSession(session);
+
+      supabaseClient.auth.onAuthStateChange((_event, newSession) => {
+        setTimeout(() => syncUserSession(newSession), 0);
+      });
+
       fetchReports();
 
       // Language Toggle
@@ -1740,6 +2569,30 @@
         localStorage.setItem('hyderabadwala_lang', currentLang);
         applyTranslations();
       });
+
+      // Auth & Profile Controls
+      document.getElementById('authSignInBtn').addEventListener('click', openAuthModal);
+      document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
+      document.getElementById('authTabLogin').addEventListener('click', () => setAuthMode('login'));
+      document.getElementById('authTabSignup').addEventListener('click', () => setAuthMode('signup'));
+      document.getElementById('authForm').addEventListener('submit', handleEmailAuthSubmit);
+      document.getElementById('googleAuthBtn').addEventListener('click', handleGoogleOAuth);
+      document.getElementById('guestAuthBtn').addEventListener('click', handleContinueAsGuest);
+
+      document.getElementById('userAccountBtn').addEventListener('click', openProfileDrawer);
+      document.getElementById('closeProfileDrawerBtn').addEventListener('click', closeProfileDrawer);
+      document.getElementById('profileDrawerBackdrop').addEventListener('click', closeProfileDrawer);
+      document.getElementById('profileForm').addEventListener('submit', handleSaveProfile);
+      document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+      document.getElementById('viewMyReportsFromProfileBtn').addEventListener('click', () => {
+        closeProfileDrawer();
+        setFeedTab('MINE');
+        document.getElementById('tabMyReports').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      // Feed Tabs ("All Hyderabad Reports" vs "My Reports")
+      document.getElementById('tabAllReports').addEventListener('click', () => setFeedTab('ALL'));
+      document.getElementById('tabMyReports').addEventListener('click', () => setFeedTab('MINE'));
 
       // Filters
       document.getElementById('zoneFilter').addEventListener('change', renderFilteredView);
