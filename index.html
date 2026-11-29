@@ -6,6 +6,11 @@
   <title>Hyderabadwala V2.0 — Civic Issue Reporting for Hyderabad, Pakistan</title>
   <meta name="description" content="Report, verify, and track civic infrastructure & sanitation issues across Hyderabad, Pakistan with AI photo verification, citizen profiles, and live mapping." />
 
+  <!-- Browser Favicon & Mobile Icon -->
+  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=1" />
+  <link rel="shortcut icon" type="image/jpeg" href="./logo.jpg?v=1" />
+  <link rel="apple-touch-icon" href="./logo.jpg?v=1" />
+
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -82,12 +87,7 @@
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
       <!-- Brand Logo -->
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-civic-600 to-civic-800 flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"></path>
-            <circle cx="12" cy="11" r="2.5" fill="currentColor"></circle>
-          </svg>
-        </div>
+        <img src="./logo.jpg?v=1" alt="Hyderabadwala Logo" class="w-10 h-10 rounded-xl object-cover shadow-sm border border-emerald-100" />
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <span class="font-display font-extrabold text-base sm:text-xl tracking-tight text-slate-900 truncate">Hyderabadwala</span>
@@ -101,7 +101,6 @@
 
       <!-- Actions: Language Toggle + User Auth/Profile + Refresh + Report Issue -->
       <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-        <!-- Bilingual Toggle -->
         <button
           id="langToggleBtn"
           type="button"
@@ -112,7 +111,6 @@
           <span id="langToggleLabel">Roman Urdu</span>
         </button>
 
-        <!-- Auth Sign In Button (Logged Out / Guest) -->
         <button
           id="authSignInBtn"
           type="button"
@@ -125,7 +123,6 @@
           <span id="authSignInLabel">Sign In</span>
         </button>
 
-        <!-- Logged-In Citizen Badge + Civic Points -->
         <button
           id="userAccountBtn"
           type="button"
@@ -139,7 +136,6 @@
           </span>
         </button>
 
-        <!-- Refresh -->
         <button
           id="refreshBtn"
           type="button"
@@ -154,7 +150,6 @@
           </svg>
         </button>
 
-        <!-- Report Issue CTA -->
         <button
           id="openReportModalBtn"
           type="button"
@@ -176,7 +171,6 @@
     <!-- City Stats Row -->
     <section aria-label="City Statistics">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <!-- Total Reports -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex items-center justify-between">
           <div>
             <p id="statTotalLabel" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Reports</p>
@@ -193,7 +187,6 @@
           </div>
         </div>
 
-        <!-- Community Verified -->
         <div class="bg-white rounded-2xl border border-amber-200/80 p-4 sm:p-5 shadow-sm flex items-center justify-between">
           <div>
             <p id="statVerifiedLabel" class="text-xs font-semibold uppercase tracking-wider text-amber-700">Community Verified</p>
@@ -208,7 +201,6 @@
           </div>
         </div>
 
-        <!-- Resolved Issues -->
         <div class="bg-white rounded-2xl border border-emerald-200/80 p-4 sm:p-5 shadow-sm flex items-center justify-between">
           <div>
             <p id="statResolvedLabel" class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Resolved Issues</p>
@@ -229,7 +221,6 @@
     <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
-          <!-- Zone Filter -->
           <div>
             <label for="zoneFilter" id="zoneFilterLabel" class="block text-xs font-semibold text-slate-600 mb-1">Hyderabad Zone</label>
             <select id="zoneFilter" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600">
@@ -243,7 +234,6 @@
             </select>
           </div>
 
-          <!-- Category Filter -->
           <div>
             <label for="categoryFilter" id="categoryFilterLabel" class="block text-xs font-semibold text-slate-600 mb-1">Issue Category</label>
             <select id="categoryFilter" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600">
@@ -257,7 +247,6 @@
             </select>
           </div>
 
-          <!-- Status Filter -->
           <div>
             <label for="statusFilter" id="statusFilterLabel" class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
             <select id="statusFilter" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-civic-600">
@@ -307,7 +296,6 @@
           <div class="relative">
             <div id="hyderabadMap" class="w-full h-[360px] sm:h-[420px] lg:h-[540px]"></div>
 
-            <!-- Legend Overlay -->
             <div class="absolute bottom-3 left-3 z-[400] bg-white/95 backdrop-blur px-3 py-2 rounded-xl border border-slate-200 shadow-md flex items-center gap-3 text-[11px] font-semibold text-slate-700">
               <span class="inline-flex items-center gap-1.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
@@ -326,9 +314,8 @@
         </div>
       </div>
 
-      <!-- Right: Civic Issues Feed + "All Hyderabad Reports" / "My Reports" Tabs -->
+      <!-- Right: Civic Issues Feed + Tabs -->
       <div class="lg:col-span-7 space-y-4">
-        <!-- Feed Tab Switcher -->
         <div class="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm flex items-center gap-1.5">
           <button
             id="tabAllReports"
@@ -347,7 +334,6 @@
           </button>
         </div>
 
-        <!-- My Reports Mini Status Summary (Visible only on My Reports tab when logged in) -->
         <div id="myReportsSummaryBar" class="hidden bg-civic-50 border border-civic-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-civic-900">
           <span id="mySummaryTitle">Your Citizen Impact:</span>
           <div class="flex flex-wrap items-center gap-2">
@@ -362,13 +348,11 @@
           <p id="feedHint" class="text-xs text-slate-500">Tap Confirm (+1) to verify local issues</p>
         </div>
 
-        <!-- Loading State -->
         <div id="feedLoading" class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
           <div class="inline-block w-8 h-8 border-4 border-civic-200 border-t-civic-700 rounded-full animate-spin"></div>
           <p id="loadingText" class="text-sm font-medium text-slate-600">Loading Hyderabad civic reports...</p>
         </div>
 
-        <!-- Empty State -->
         <div id="feedEmpty" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3">
           <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -398,7 +382,6 @@
           </div>
         </div>
 
-        <!-- Feed Container -->
         <div id="reportsFeed" class="space-y-4"></div>
       </div>
 
@@ -413,13 +396,10 @@
     </div>
   </footer>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 1: CITIZEN ACCOUNT (SIGN UP / LOGIN / GOOGLE / GUEST)-->
-  <!-- ========================================================= -->
+  <!-- MODAL 1: CITIZEN ACCOUNT (SIGN UP / LOGIN / GOOGLE / GUEST) -->
   <div id="authModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6">
     <div class="min-h-full flex items-center justify-center">
       <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-        <!-- Header -->
         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-civic-50 to-white">
           <div>
             <h3 id="authModalTitle" class="font-display font-bold text-lg text-slate-900">Hyderabadwala Citizen Account</h3>
@@ -434,7 +414,6 @@
         </div>
 
         <div class="p-5 space-y-4">
-          <!-- Google OAuth Button -->
           <button
             id="googleAuthBtn"
             type="button"
@@ -455,7 +434,6 @@
             <div class="flex-grow border-t border-slate-200"></div>
           </div>
 
-          <!-- Login / Sign Up Switcher -->
           <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
             <button id="authTabLogin" type="button" class="py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition cursor-pointer">
               Login
@@ -465,10 +443,8 @@
             </button>
           </div>
 
-          <!-- Error / Info Box -->
           <div id="authAlertBox" class="hidden rounded-xl border p-3 text-xs font-semibold"></div>
 
-          <!-- Email / Password Form -->
           <form id="authForm" class="space-y-3">
             <div id="authFullNameWrap" class="hidden">
               <label for="authFullName" id="lblAuthFullName" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
@@ -507,7 +483,6 @@
             </button>
           </form>
 
-          <!-- Guest Mode -->
           <div class="pt-2 border-t border-slate-100 text-center">
             <button
               id="guestAuthBtn"
@@ -522,13 +497,10 @@
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- DRAWER: CITIZEN PROFILE & LOGOUT                          -->
-  <!-- ========================================================= -->
+  <!-- DRAWER: CITIZEN PROFILE & LOGOUT -->
   <div id="profileDrawer" class="hidden fixed inset-0 z-50">
     <div id="profileDrawerBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"></div>
     <aside class="fixed top-0 right-0 h-full w-full max-w-sm bg-white shadow-2xl border-l border-slate-200 flex flex-col z-10">
-      <!-- Drawer Header -->
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <h3 id="profileDrawerTitle" class="font-display font-bold text-base text-slate-900">Citizen Profile</h3>
         <button id="closeProfileDrawerBtn" type="button" class="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 transition cursor-pointer" aria-label="Close">
@@ -539,9 +511,7 @@
         </button>
       </div>
 
-      <!-- Drawer Body -->
       <div class="flex-1 overflow-y-auto p-5 space-y-5">
-        <!-- Identity & Civic Points Card -->
         <div class="rounded-2xl bg-gradient-to-br from-civic-700 to-civic-900 text-white p-4 space-y-3 shadow-md">
           <div class="flex items-center gap-3">
             <div id="profileAvatar" class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-lg font-extrabold shrink-0">C</div>
@@ -560,7 +530,6 @@
           </div>
         </div>
 
-        <!-- Edit Profile Form -->
         <form id="profileForm" class="space-y-4">
           <div>
             <label for="profileFullName" id="lblProfileFullName" class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
@@ -597,7 +566,6 @@
         </button>
       </div>
 
-      <!-- Drawer Footer / Logout -->
       <div class="p-5 border-t border-slate-100 bg-slate-50">
         <button
           id="logoutBtn"
@@ -615,13 +583,10 @@
     </aside>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 2: REPORT ISSUE                                     -->
-  <!-- ========================================================= -->
+  <!-- MODAL 2: REPORT ISSUE -->
   <div id="reportModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6">
     <div class="min-h-full flex items-center justify-center">
       <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-        <!-- Modal Header -->
         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
           <div>
             <h3 id="modalReportTitle" class="font-display font-bold text-lg text-slate-900">Report a Civic Issue</h3>
@@ -636,7 +601,6 @@
         </div>
 
         <form id="reportForm" class="p-5 space-y-5">
-          <!-- Reporter Banner -->
           <div id="reportIdentityBanner" class="rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 bg-slate-100 text-slate-700">
             <span id="reportIdentityText">Reporting as Guest Citizen</span>
             <button id="reportIdentityActionBtn" type="button" onclick="closeReportModal(); openAuthModal();" class="text-civic-700 hover:underline font-bold cursor-pointer">
@@ -644,7 +608,6 @@
             </button>
           </div>
 
-          <!-- Step 1: Photo Capture / Upload -->
           <div class="space-y-2.5">
             <label id="lblStepPhoto" class="block text-sm font-bold text-slate-800">1. Issue Photo *</label>
             <div id="photoDropZone" class="border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-slate-50/70 text-center space-y-3">
@@ -670,7 +633,6 @@
               </div>
               <p id="photoCompressHint" class="text-xs text-slate-500">Auto-resized to max 800px &amp; compressed (&lt;150KB) before upload</p>
 
-              <!-- Preview -->
               <div id="photoPreviewWrap" class="hidden space-y-2">
                 <div class="relative inline-block">
                   <img id="photoPreviewImg" src="" alt="Preview" class="max-h-56 rounded-xl border border-slate-200 object-cover mx-auto shadow-sm" />
@@ -685,13 +647,11 @@
             </div>
           </div>
 
-          <!-- AI Rejection / Status Box -->
           <div id="aiAlertBox" class="hidden rounded-xl border p-3.5 text-sm">
             <p id="aiAlertTitle" class="font-bold"></p>
             <p id="aiAlertMsg" class="mt-0.5 text-xs sm:text-sm"></p>
           </div>
 
-          <!-- Step 2: GPS Location + Map Picker -->
           <div class="space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <label id="lblStepLocation" class="block text-sm font-bold text-slate-800">2. Location (GPS / Map Pin) *</label>
@@ -721,7 +681,6 @@
               Detecting GPS coordinates...
             </div>
 
-            <!-- Fallback Interactive Map Picker -->
             <div id="pickerMapContainer" class="hidden rounded-xl overflow-hidden border border-slate-300">
               <div class="bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-600 flex items-center justify-between">
                 <span id="lblPickerHint">Tap anywhere on the Hyderabad map or drag the pin</span>
@@ -745,7 +704,6 @@
             </div>
           </div>
 
-          <!-- Step 3: Zone & Category -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="reportZone" id="lblZoneSelect" class="block text-xs font-bold text-slate-700 mb-1">Hyderabad Zone *</label>
@@ -772,7 +730,6 @@
             </div>
           </div>
 
-          <!-- Submit -->
           <div class="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
             <button
               type="button"
@@ -796,9 +753,7 @@
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 3: MARK RESOLVED (UPLOAD AFTER PHOTO)               -->
-  <!-- ========================================================= -->
+  <!-- MODAL 3: MARK RESOLVED (UPLOAD AFTER PHOTO) -->
   <div id="resolveModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6">
     <div class="min-h-full flex items-center justify-center">
       <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
@@ -865,11 +820,8 @@
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <!-- ========================================================= -->
-  <!-- APPLICATION SCRIPT                                        -->
-  <!-- ========================================================= -->
+  <!-- APPLICATION SCRIPT -->
   <script>
-    // 1. Direct Supabase Connection
     const SUPABASE_URL = 'https://qhezsqaopvuiidqbhrbt.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_1AIp_EuB4RBRC2IMWGu0xg_GbgssANS';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -884,27 +836,24 @@
       'Water Leakage'
     ];
 
-    // App State
     let currentLang = localStorage.getItem('hyderabadwala_lang') || 'en';
     let allReports = [];
-    let activeFeedTab = 'ALL'; // 'ALL' | 'MINE'
+    let activeFeedTab = 'ALL';
     let mainMap = null;
     let markersLayer = null;
     let markerById = {};
     let pickerMap = null;
     let pickerMarker = null;
 
-    // Auth & Citizen Profile State
     let currentUser = null;
-    let currentProfile = null; // { id, full_name, home_zone, points }
+    let currentProfile = null;
     let isGuestMode = localStorage.getItem('hyderabadwala_guest') === '1';
-    let authModalMode = 'login'; // 'login' | 'signup'
+    let authModalMode = 'login';
 
     let compressedReportImage = null;
     let compressedResolveImage = null;
     let activeResolveReportId = null;
 
-    // 2. Bilingual Dictionary (English / Roman Urdu)
     const I18N = {
       en: {
         langToggleLabel: 'Roman Urdu',
@@ -1122,7 +1071,6 @@
       return I18N[currentLang][key] || I18N.en[key] || key;
     }
 
-    // 3. Utility Helpers
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
       return String(str)
@@ -1212,7 +1160,6 @@
       );
     }
 
-    // 4. Authentication & Citizen Profiles (Supabase Auth + citizen_profiles)
     async function syncUserSession(session) {
       currentUser = session?.user || null;
 
@@ -1248,7 +1195,6 @@
           return;
         }
 
-        // Create default profile row for newly signed up / Google OAuth user
         const defaultName =
           user.user_metadata?.full_name ||
           user.user_metadata?.name ||
@@ -1293,7 +1239,6 @@
     async function awardCivicPoints(amount = 10) {
       if (!currentUser) return;
       try {
-        // Fetch latest points so concurrent actions don't clobber balance
         const { data: freshProfile } = await supabaseClient
           .from('citizen_profiles')
           .select('points, full_name, home_zone')
@@ -1343,7 +1288,6 @@
         document.getElementById('navUserName').textContent = displayName;
         document.getElementById('navUserPoints').textContent = `★ ${points} pts`;
 
-        // Update Profile Drawer fields
         document.getElementById('profileAvatar').textContent = initial;
         document.getElementById('profileDisplayName').textContent = displayName;
         document.getElementById('profileEmailText').textContent = currentUser.email || '';
@@ -1351,7 +1295,6 @@
         document.getElementById('profileFullName').value = displayName;
         document.getElementById('profileHomeZone').value = currentProfile?.home_zone || 'Latifabad';
 
-        // Update Report Modal Banner
         const banner = document.getElementById('reportIdentityBanner');
         banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 bg-civic-50 text-civic-900 border border-civic-200';
         document.getElementById('reportIdentityText').textContent =
@@ -1366,7 +1309,6 @@
 
         document.getElementById('authSignInLabel').textContent = isGuestMode ? t('guestLabel') : t('authSignInLabel');
 
-        // Update Report Modal Banner
         const banner = document.getElementById('reportIdentityBanner');
         banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 bg-slate-100 text-slate-700';
         document.getElementById('reportIdentityText').textContent =
@@ -1579,7 +1521,6 @@
       showToast(currentLang === 'ur' ? 'Aap logout ho gaye hain.' : 'Logged out.', 'info');
     }
 
-    // 5. HTML5 Canvas Client-Side Image Compression (Max 800px width, JPEG 0.7, under ~150KB)
     async function compressImageFile(file) {
       return new Promise((resolve, reject) => {
         if (!file || !file.type.startsWith('image/')) {
@@ -1637,7 +1578,6 @@
       });
     }
 
-    // 6. Language Switching
     function applyTranslations() {
       const textIds = [
         'langToggleLabel', 'navSubtitle', 'reportBtnLabel',
@@ -1699,7 +1639,6 @@
       renderFilteredView();
     }
 
-    // 7. Leaflet Map Setup
     function initMainMap() {
       mainMap = L.map('hyderabadMap', {
         center: HYD_CENTER,
@@ -1798,7 +1737,6 @@
       setTimeout(() => card.classList.remove('card-highlight'), 2200);
     }
 
-    // 8. Data Loading, Stats & Tabs ("All Hyderabad Reports" vs "My Reports")
     async function fetchReports() {
       const loadingEl = document.getElementById('feedLoading');
       const refreshIcon = document.getElementById('refreshIcon');
@@ -1974,7 +1912,6 @@
 
         return `
           <article id="report-card-${escapeHtml(r.id)}" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition hover:border-slate-300">
-            <!-- Photo Section -->
             ${isResolved ? `
               <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1">
                 <div class="relative">
@@ -1994,9 +1931,7 @@
               ` : ''}
             `}
 
-            <!-- Card Body -->
             <div class="p-4 sm:p-5 space-y-3">
-              <!-- Badges Row -->
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-civic-50 text-civic-800 border border-civic-200 text-xs font-bold">
@@ -2020,12 +1955,10 @@
                 </span>
               </div>
 
-              <!-- Summary -->
               ${r.summary ? `
                 <p class="text-sm sm:text-[15px] font-medium text-slate-800 leading-relaxed">${escapeHtml(r.summary)}</p>
               ` : ''}
 
-              <!-- Reporter Attribution + Timestamp -->
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                 <span class="inline-flex items-center gap-1.5 font-semibold text-slate-600">
                   <svg class="w-3.5 h-3.5 text-civic-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -2037,7 +1970,6 @@
                 <span>${escapeHtml(formatRelativeTime(r.created_at))}</span>
               </div>
 
-              <!-- Address & Map Link -->
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -2053,7 +1985,6 @@
                 ` : ''}
               </div>
 
-              <!-- Action Buttons -->
               <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -2102,7 +2033,6 @@
       }).join('');
     }
 
-    // 9. Community Confirm (+1 -> Auto 'Confirmed' at 3)
     async function confirmReport(reportId) {
       const confirmedIds = getConfirmedIds();
       if (confirmedIds.includes(reportId)) return;
@@ -2150,7 +2080,6 @@
       }
     }
 
-    // 10. Report Modal, GPS, Nominatim & Picker Map
     function openReportModal() {
       updateAuthUI();
       if (currentProfile?.home_zone) {
@@ -2306,7 +2235,6 @@
       document.getElementById('photoCompressHint').classList.remove('hidden');
     }
 
-    // Submit New Report -> AI Verify -> Supabase Storage -> civic_reports Insert + +10 Civic Points
     async function handleReportSubmit(e) {
       e.preventDefault();
       hideAiAlert();
@@ -2334,7 +2262,6 @@
       btnText.textContent = t('verifyingBtnText');
 
       try {
-        // Step A: AI Civic Verification via /api/verify
         const verifyResp = await fetch('/api/verify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -2364,7 +2291,6 @@
           : categoryHint;
         document.getElementById('reportCategory').value = finalCategory;
 
-        // Step B: Upload compressed image to Supabase Storage (report-photos bucket)
         const fileName = `reports/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
         const { error: uploadError } = await supabaseClient.storage
           .from('report-photos')
@@ -2381,7 +2307,6 @@
 
         const imageUrl = publicUrlData.publicUrl;
 
-        // Step C: Insert report row into civic_reports linked to user_id & reporter_name
         const reporterName = currentUser ? getDisplayNameForUser() : 'Guest Citizen';
         const newReportPayload = {
           user_id: currentUser ? currentUser.id : null,
@@ -2410,7 +2335,6 @@
         updateCityStats();
         renderFilteredView();
 
-        // Step D: Award +10 Civic Points in citizen_profiles for logged-in users
         if (currentUser) {
           await awardCivicPoints(10);
           showToast(
@@ -2442,7 +2366,6 @@
       }
     }
 
-    // 11. Mark Resolved (Upload After Photo) Modal Flow
     function openResolveModal(reportId) {
       const report = allReports.find((r) => String(r.id) === String(reportId));
       if (!report) return;
@@ -2548,12 +2471,10 @@
       }
     }
 
-    // 12. Event Bindings & Boot
     document.addEventListener('DOMContentLoaded', async () => {
       initMainMap();
       applyTranslations();
 
-      // Initialize Auth Session & Listen for OAuth / Login changes
       const { data: { session } } = await supabaseClient.auth.getSession();
       await syncUserSession(session);
 
@@ -2563,14 +2484,12 @@
 
       fetchReports();
 
-      // Language Toggle
       document.getElementById('langToggleBtn').addEventListener('click', () => {
         currentLang = currentLang === 'en' ? 'ur' : 'en';
         localStorage.setItem('hyderabadwala_lang', currentLang);
         applyTranslations();
       });
 
-      // Auth & Profile Controls
       document.getElementById('authSignInBtn').addEventListener('click', openAuthModal);
       document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
       document.getElementById('authTabLogin').addEventListener('click', () => setAuthMode('login'));
@@ -2590,11 +2509,9 @@
         document.getElementById('tabMyReports').scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
 
-      // Feed Tabs ("All Hyderabad Reports" vs "My Reports")
       document.getElementById('tabAllReports').addEventListener('click', () => setFeedTab('ALL'));
       document.getElementById('tabMyReports').addEventListener('click', () => setFeedTab('MINE'));
 
-      // Filters
       document.getElementById('zoneFilter').addEventListener('change', renderFilteredView);
       document.getElementById('categoryFilter').addEventListener('change', renderFilteredView);
       document.getElementById('statusFilter').addEventListener('change', renderFilteredView);
@@ -2605,13 +2522,11 @@
         renderFilteredView();
       });
 
-      // Refresh & Recenter
       document.getElementById('refreshBtn').addEventListener('click', fetchReports);
       document.getElementById('recenterMapBtn').addEventListener('click', () => {
         mainMap?.flyTo(HYD_CENTER, 13, { duration: 0.6 });
       });
 
-      // Report Modal Controls
       document.getElementById('openReportModalBtn').addEventListener('click', openReportModal);
       document.getElementById('closeReportModalBtn').addEventListener('click', closeReportModal);
       document.getElementById('retakePhotoBtn').addEventListener('click', resetReportPhoto);
@@ -2625,7 +2540,6 @@
       });
       document.getElementById('reportForm').addEventListener('submit', handleReportSubmit);
 
-      // Resolve Modal Controls
       document.getElementById('closeResolveModalBtn').addEventListener('click', closeResolveModal);
       document.getElementById('resolvePhotoInputCamera').addEventListener('change', (e) => handleResolvePhotoSelect(e.target.files[0]));
       document.getElementById('resolvePhotoInputFile').addEventListener('change', (e) => handleResolvePhotoSelect(e.target.files[0]));
