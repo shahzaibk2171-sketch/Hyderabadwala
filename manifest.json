@@ -12,22 +12,22 @@
   "categories": ["utilities", "government", "social"],
   "icons": [
     {
-      "src": "./logo.jpg?v=1",
+      "src": "./logo.png"
       "sizes": "192x192",
-      "type": "image/jpeg",
-      "purpose": "any"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "./logo.jpg?v=1",
+      "src": "./logo.png",
       "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "./logo.jpg?v=1",
+      "src": "./logo.png",
       "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "maskable"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
