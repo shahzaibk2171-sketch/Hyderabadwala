@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hyderabadwala V2.0 — Civic Issue Reporting for Hyderabad, Pakistan</title>
   <meta name="description" content="Report, verify, and track civic infrastructure & sanitation issues across Hyderabad, Pakistan with AI photo verification, citizen profiles, and live mapping." />
+  <meta name="theme-color" content="#059669" />
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="./manifest.json" />
 
   <!-- Browser Favicon & Mobile Icon -->
   <link rel="icon" type="image/jpeg" href="./logo.jpg?v=1" />
@@ -2545,6 +2549,17 @@
       document.getElementById('resolvePhotoInputFile').addEventListener('change', (e) => handleResolvePhotoSelect(e.target.files[0]));
       document.getElementById('resolveForm').addEventListener('submit', handleResolveSubmit);
     });
+  </script>
+
+  <!-- Register PWA Service Worker -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service worker registration failed:', err);
+        });
+      });
+    }
   </script>
 </body>
 </html>
