@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.pakistan.hyderabadwala",
+        "sha256_cert_fingerprints": ["A4:50:15:54:FE:FC:21:EA:A6:90:68:62:24:F0:B7:CA:7A:BE:68:C1:8C:F9:3E:9B:72:E7:E7:94:62:F8:C6:B8"]
+      }
+    }]
