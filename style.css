@@ -1,0 +1,178 @@
+:root {
+  --bg-page: #f8fafc;
+  --bg-card: #ffffff;
+  --border-subtle: #e2e8f0;
+  --text-main: #0f172a;
+  --brand-emerald: #059669;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Lightweight Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-emerald);
+}
+
+/* Crisp White Cards (Zero Heavy Blur/Shadows for 60fps Mobile Scroll) */
+.civic-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.5rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.18s ease;
+}
+
+.stat-tile {
+  border-width: 1px;
+  border-radius: 1rem;
+  padding: 1rem;
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-value {
+  margin-top: 0.375rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.75rem;
+  line-height: 2.1rem;
+  font-weight: 800;
+}
+
+.civic-input {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-main);
+  transition: border-color 0.15s ease;
+}
+
+.civic-input:focus {
+  outline: none;
+  border-color: var(--brand-emerald);
+  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.18);
+}
+
+.nav-tab {
+  color: #475569;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.nav-tab:hover {
+  color: var(--text-main);
+  background-color: #ffffff;
+}
+.nav-tab-active {
+  background-color: var(--brand-emerald);
+  color: #ffffff;
+}
+
+.mob-nav-btn {
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.75rem;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Lightweight Modals (Zero Backdrop Blur) */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-y: auto;
+  background-color: rgba(15, 23, 42, 0.5);
+  padding: 1rem;
+}
+
+.modal-card {
+  width: 100%;
+  margin: 1.5rem auto;
+  background-color: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.5rem;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+
+.modal-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #f8fafc;
+}
+
+.modal-close {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  color: #64748b;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.modal-close:hover {
+  background-color: #e2e8f0;
+  color: var(--text-main);
+}
+
+/* Leaflet Light Map Styling */
+.leaflet-container {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background: #e2e8f0;
+  z-index: 10;
+}
+.leaflet-popup-content-wrapper {
+  background: #ffffff !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12) !important;
+  border-radius: 14px !important;
+}
+.leaflet-popup-tip {
+  background: #ffffff !important;
+}
+.civic-pin-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.card-highlight {
+  outline: 2px solid var(--brand-emerald);
+  outline-offset: 2px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

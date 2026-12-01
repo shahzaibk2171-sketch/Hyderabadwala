@@ -1,0 +1,1416 @@
+const SUPABASE_URL = 'https://qhezsqaopvuiidqbhrbt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_1AIp_EuB4RBRC2IMWGu0xg_GbgssANS';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const HYD_CENTER = [25.3960, 68.3578];
+const MUNICIPAL_CATEGORIES = [
+  'Garbage & Illegal Dumping',
+  'Broken Road / Pothole',
+  'Open Manhole',
+  'Broken Streetlight',
+  'Encroachment / Qabza',
+  'Damaged Footpath',
+  'Public Safety Hazard',
+  'Other'
+];
+const HYD_TOWNS = ['Qasimabad', 'Latifabad', 'City Taluka', 'Hussainabad', 'Pretabad', 'Kohsar'];
+
+let currentLang = localStorage.getItem('hyderabadwala_lang') || 'en';
+let currentSection = 'issues';
+let activeFeedTab = 'ALL';
+let selectedCategory = 'ALL';
+let selectedStatus = 'ALL';
+
+let allReports = [];
+let leaderboardProfiles = [];
+let mainMap = null;
+let markersLayer = null;
+let markerById = {};
+let pickerMap = null;
+let pickerMarker = null;
+
+let currentUser = null;
+let currentProfile = null;
+let isGuestMode = localStorage.getItem('hyderabadwala_guest') === '1';
+let authModalMode = 'login';
+
+let compressedReportImage = null;
+let compressedResolveImage = null;
+let activeResolveReportId = null;
+
+let currentHeroCardDataUrl = '';
+let currentHeroCardFile = null;
+let appBooted = false;
+
+const I18N = {
+  en: {
+    langToggleLabel: 'Roman Urdu',
+    navSubtitle: 'Citizen-Powered Municipal & Street Accountability',
+    heroEyebrow: 'Live Civic Intelligence • Hyderabad, Sindh',
+    heroCtaLabel: 'Report Civic Issue (+10 Pts)',
+    heroSecondaryCta: 'Town Scoreboard',
+    statLblTotal: 'Total Issues Reported',
+    statLblVerified: 'Verified by Neighbours',
+    statLblResolved: 'Resolved with Proof',
+    statLblHeroes: 'Active Citizen Heroes',
+    tabAllLabel: 'All Hyderabad Reports',
+    tabMyLabel: 'My Reports',
+    authSignInLabel: 'Sign In',
+    guestLabel: 'Guest',
+    reportedBy: 'Reported by',
+    resolvedBy: 'Resolved by',
+    confirmBtn: 'Confirm Issue (+5 Pts)',
+    confirmedDone: 'Neighbour Verified',
+    markResolvedBtn: 'Mark Resolved (+25 Pts)',
+    officialComplaintBtn: 'Generate Official Complaint',
+    beforeLabel: 'BEFORE',
+    afterLabel: 'AFTER • RESOLVED',
+    focusMap: 'Locate Pin',
+    statusLabels: { Open: 'Reported', Confirmed: 'Neighbour Verified', Resolved: 'Resolved' }
+  },
+  ur: {
+    langToggleLabel: 'English',
+    navSubtitle: 'Hyderabad Shehri Masail Aur Hal Platform',
+    heroEyebrow: 'Live Shehri Nigehbani • Hyderabad, Sindh',
+    heroCtaLabel: 'Masla Report Karein (+10 Pts)',
+    heroSecondaryCta: 'Shehri Scoreboard',
+    statLblTotal: 'Kul Reports',
+    statLblVerified: 'Mohallay Se Tasdeeq',
+    statLblResolved: 'Saboot Ke Sath Hal',
+    statLblHeroes: 'Faal Shehri Heroes',
+    tabAllLabel: 'Tamam Hyderabad Reports',
+    tabMyLabel: 'Meri Reports',
+    authSignInLabel: 'Sign In',
+    guestLabel: 'Mehmaan',
+    reportedBy: 'Report kuninda:',
+    resolvedBy: 'Hal kuninda:',
+    confirmBtn: 'Confirm Issue (+5 Pts)',
+    confirmedDone: 'Tasdeeq Shuda',
+    markResolvedBtn: 'Hal Mark Karein (+25 Pts)',
+    officialComplaintBtn: 'Generate Official Complaint',
+    beforeLabel: 'PEHLE (BEFORE)',
+    afterLabel: 'BAAD (HAL SHUDA)',
+    focusMap: 'Naqshay Par Dekhein',
+    statusLabels: { Open: 'Report Shuda', Confirmed: 'Mohallay Se Tasdeeq', Resolved: 'Hal Shuda' }
+  }
+};
+
+const t = (k) => I18N[currentLang]?.[k] || I18N.en[k] || k;
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function showToast(msg, type = 'info') {
+  const box = document.getElementById('toastContainer');
+  const cls = {
+    success: 'bg-[#059669] text-white border-emerald-700',
+    error: 'bg-rose-600 text-white border-rose-700',
+    warning: 'bg-amber-500 text-white border-amber-600',
+    info: 'bg-[#0F172A] text-white border-slate-800'
+  }[type] || 'bg-[#0F172A] text-white border-slate-800';
+  const el = document.createElement('div');
+  el.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs sm:text-sm font-bold shadow-md ${cls}`;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 3800);
+}
+
+function formatRelativeTime(iso) {
+  if (!iso) return '';
+  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 1) return currentLang === 'ur' ? 'Abhi abhi' : 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return days < 30 ? `${days}d ago` : new Date(iso).toLocaleDateString();
+}
+
+function normalizeTown(zone = '') {
+  const z = String(zone).trim();
+  if (HYD_TOWNS.includes(z)) return z;
+  const l = z.toLowerCase();
+  if (l.includes('qasimabad')) return 'Qasimabad';
+  if (l.includes('latifabad')) return 'Latifabad';
+  if (l.includes('hussainabad')) return 'Hussainabad';
+  if (l.includes('pretabad')) return 'Pretabad';
+  if (l.includes('kohsar')) return 'Kohsar';
+  return 'City Taluka';
+}
+
+function mapAiCategoryToMunicipal(aiCat = '', fallback = 'Other') {
+  if (MUNICIPAL_CATEGORIES.includes(aiCat)) return aiCat;
+  const l = String(aiCat).toLowerCase();
+  if (l.includes('garbage') || l.includes('dump') || l.includes('trash')) return 'Garbage & Illegal Dumping';
+  if (l.includes('road') || l.includes('pothole')) return 'Broken Road / Pothole';
+  if (l.includes('manhole') || l.includes('gutter')) return 'Open Manhole';
+  if (l.includes('light') || l.includes('lamp')) return 'Broken Streetlight';
+  if (l.includes('encroach') || l.includes('qabza')) return 'Encroachment / Qabza';
+  if (l.includes('footpath') || l.includes('sidewalk') || l.includes('pavement')) return 'Damaged Footpath';
+  if (l.includes('safety') || l.includes('hazard')) return 'Public Safety Hazard';
+  return MUNICIPAL_CATEGORIES.includes(fallback) ? fallback : 'Other';
+}
+
+function detectZoneFromAddress(text = '') {
+  const l = text.toLowerCase();
+  if (l.includes('qasimabad') || l.includes('nasim nagar') || l.includes('wadhu wah') || l.includes('alamdar')) return 'Qasimabad';
+  if (l.includes('kohsar')) return 'Kohsar';
+  if (l.includes('hussainabad')) return 'Hussainabad';
+  if (l.includes('pretabad') || l.includes('paretabad')) return 'Pretabad';
+  if (l.includes('latifabad') || l.includes('autobahn') || l.includes('auto bhan') || l.includes('bhittai')) return 'Latifabad';
+  return 'City Taluka';
+}
+
+function getRankInfo(points = 0) {
+  if (points >= 150) return { label: 'Gold Civic Hero', badgeClass: 'bg-yellow-100 text-yellow-900 border-yellow-300', icon: '★' };
+  if (points >= 50) return { label: 'Silver Guardian', badgeClass: 'bg-slate-100 text-slate-800 border-slate-300', icon: '◆' };
+  return { label: 'Bronze Scout', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200', icon: '▲' };
+}
+
+function getConfirmedIds() {
+  try { return JSON.parse(localStorage.getItem('hyderabadwala_confirmed_ids') || '[]'); } catch { return []; }
+}
+
+function markIdConfirmedLocally(id) {
+  const list = getConfirmedIds();
+  if (!list.includes(id)) {
+    list.push(id);
+    localStorage.setItem('hyderabadwala_confirmed_ids', JSON.stringify(list));
+  }
+}
+
+function getDisplayNameForUser() {
+  if (!currentUser) return isGuestMode ? 'Guest Citizen' : 'Hyderabad Citizen';
+  return currentProfile?.full_name || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || currentUser.email?.split('@')[0] || 'Verified Citizen';
+}
+
+/* Section & Navigation Switching (Prevents Duplicate Views) */
+function switchMainSection(sec) {
+  currentSection = sec;
+  document.getElementById('sectionIssues').classList.toggle('hidden', sec !== 'issues');
+  document.getElementById('sectionStats').classList.toggle('hidden', sec !== 'stats');
+  document.getElementById('sectionHeroes').classList.toggle('hidden', sec !== 'heroes');
+
+  const tabs = { issues: 'deskNavIssues', stats: 'deskNavStats', heroes: 'deskNavHeroes' };
+  Object.entries(tabs).forEach(([k, id]) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.className = k === sec
+      ? 'nav-tab-active px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer'
+      : 'nav-tab px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer';
+  });
+
+  if (sec === 'issues' && mainMap) setTimeout(() => mainMap.invalidateSize(), 100);
+  if (sec === 'stats') renderCityStatsDashboard();
+  if (sec === 'heroes') renderHeroesLeaderboard();
+}
+
+function mobileNavAction(target) {
+  ['mobNavFeed', 'mobNavMap', 'mobNavStats', 'mobNavHeroes'].forEach((id) => {
+    const el = document.getElementById(id);
+    el?.classList.remove('text-[#059669]');
+    el?.classList.add('text-slate-500');
+  });
+
+  if (target === 'feed') {
+    switchMainSection('issues');
+    document.getElementById('mobNavFeed')?.classList.add('text-[#059669]');
+    document.getElementById('feedColumnWrapper')?.scrollIntoView({ behavior: 'smooth' });
+  } else if (target === 'map') {
+    switchMainSection('issues');
+    document.getElementById('mobNavMap')?.classList.add('text-[#059669]');
+    setTimeout(() => {
+      mainMap?.invalidateSize();
+      document.getElementById('mapColumnWrapper')?.scrollIntoView({ behavior: 'smooth' });
+    }, 120);
+  } else if (target === 'stats') {
+    switchMainSection('stats');
+    document.getElementById('mobNavStats')?.classList.add('text-[#059669]');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (target === 'heroes') {
+    switchMainSection('heroes');
+    document.getElementById('mobNavHeroes')?.classList.add('text-[#059669]');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+/* Auth & Citizen Profiles */
+async function syncUserSession(session) {
+  currentUser = session?.user || null;
+  if (!currentUser) {
+    currentProfile = null;
+    updateAuthUI();
+    if (allReports.length) renderFilteredView();
+    return;
+  }
+  isGuestMode = false;
+  localStorage.removeItem('hyderabadwala_guest');
+  await loadOrCreateCitizenProfile(currentUser);
+  updateAuthUI();
+  if (allReports.length) renderFilteredView();
+  if (currentSection === 'heroes') renderHeroesLeaderboard();
+}
+
+async function loadOrCreateCitizenProfile(user) {
+  try {
+    const { data } = await supabaseClient.from('citizen_profiles').select('*').eq('id', user.id).maybeSingle();
+    if (data) { currentProfile = data; return; }
+
+    const defaultName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Hyderabad Citizen';
+    const pendingZone = localStorage.getItem('hyderabadwala_pending_zone') || 'Qasimabad';
+    const pendingName = localStorage.getItem('hyderabadwala_pending_name') || defaultName;
+    const { data: created } = await supabaseClient
+      .from('citizen_profiles')
+      .upsert({ id: user.id, full_name: pendingName, home_zone: pendingZone, points: 0 }, { onConflict: 'id' })
+      .select()
+      .single();
+
+    localStorage.removeItem('hyderabadwala_pending_zone');
+    localStorage.removeItem('hyderabadwala_pending_name');
+    currentProfile = created || { id: user.id, full_name: pendingName, home_zone: pendingZone, points: 0 };
+  } catch (err) {
+    console.warn('Profile sync error:', err);
+  }
+}
+
+async function awardCivicPoints(amount) {
+  if (!currentUser) return;
+  try {
+    const { data: fresh } = await supabaseClient.from('citizen_profiles').select('points, full_name, home_zone').eq('id', currentUser.id).maybeSingle();
+    const nextPoints = (fresh?.points ?? currentProfile?.points ?? 0) + amount;
+    const { data: updated, error } = await supabaseClient
+      .from('citizen_profiles')
+      .upsert({
+        id: currentUser.id,
+        full_name: fresh?.full_name || getDisplayNameForUser(),
+        home_zone: fresh?.home_zone || currentProfile?.home_zone || 'Qasimabad',
+        points: nextPoints
+      }, { onConflict: 'id' })
+      .select()
+      .single();
+
+    if (!error) {
+      currentProfile = updated || { ...(currentProfile || {}), points: nextPoints };
+      updateAuthUI();
+      fetchLeaderboard();
+    }
+  } catch (err) {
+    console.warn('Points update error:', err);
+  }
+}
+
+function updateAuthUI() {
+  const signInBtn = document.getElementById('authSignInBtn');
+  const userBtn = document.getElementById('userAccountBtn');
+
+  if (currentUser) {
+    const name = getDisplayNameForUser();
+    const pts = currentProfile?.points ?? 0;
+    const rank = getRankInfo(pts);
+
+    signInBtn.classList.add('hidden');
+    userBtn.classList.remove('hidden');
+    userBtn.classList.add('inline-flex');
+
+    document.getElementById('navUserAvatar').textContent = name.charAt(0).toUpperCase();
+    document.getElementById('navUserName').textContent = name;
+    document.getElementById('navUserPoints').textContent = `${pts} pts`;
+
+    document.getElementById('profileAvatar').textContent = name.charAt(0).toUpperCase();
+    document.getElementById('profileDisplayName').textContent = name;
+    document.getElementById('profileEmailText').textContent = currentUser.email || '';
+    document.getElementById('profilePointsValue').textContent = pts;
+    const rEl = document.getElementById('profileRankBadge');
+    rEl.textContent = `${rank.icon} ${rank.label}`;
+    rEl.className = `px-2.5 py-1 rounded-lg border text-xs font-bold ${rank.badgeClass}`;
+    document.getElementById('profileFullName').value = name;
+    document.getElementById('profileHomeZone').value = normalizeTown(currentProfile?.home_zone || 'Qasimabad');
+
+    document.getElementById('reportIdentityText').textContent = `Reporting as ${name} (+10 Civic Points)`;
+    document.getElementById('reportIdentityActionBtn').classList.add('hidden');
+  } else {
+    signInBtn.classList.remove('hidden');
+    userBtn.classList.add('hidden');
+    userBtn.classList.remove('inline-flex');
+    document.getElementById('authSignInLabel').textContent = isGuestMode ? t('guestLabel') : t('authSignInLabel');
+    document.getElementById('reportIdentityText').textContent = 'Reporting as Guest Citizen';
+    document.getElementById('reportIdentityActionBtn').classList.remove('hidden');
+  }
+  updateMyReportsCounters();
+}
+
+function openAuthModal() { document.getElementById('authAlertBox').classList.add('hidden'); document.getElementById('authModal').classList.remove('hidden'); }
+function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+
+function setAuthMode(mode) {
+  authModalMode = mode;
+  const s = mode === 'signup';
+  document.getElementById('authTabLogin').className = s ? 'py-2 rounded-lg text-xs font-bold text-slate-600 cursor-pointer' : 'py-2 rounded-lg text-xs font-bold bg-[#059669] text-white cursor-pointer';
+  document.getElementById('authTabSignup').className = s ? 'py-2 rounded-lg text-xs font-bold bg-[#059669] text-white cursor-pointer' : 'py-2 rounded-lg text-xs font-bold text-slate-600 cursor-pointer';
+  document.getElementById('authFullNameWrap').classList.toggle('hidden', !s);
+  document.getElementById('authHomeZoneWrap').classList.toggle('hidden', !s);
+  document.getElementById('authFullName').required = s;
+  document.getElementById('authSubmitText').textContent = s ? 'Create Citizen Account' : 'Sign In';
+}
+
+function showAuthAlert(msg, isErr = true) {
+  const box = document.getElementById('authAlertBox');
+  box.className = `rounded-xl border p-3 text-xs font-semibold ${isErr ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-800'}`;
+  box.textContent = msg;
+  box.classList.remove('hidden');
+}
+
+async function handleEmailAuthSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const fullName = document.getElementById('authFullName').value.trim();
+  const homeZone = document.getElementById('authHomeZone').value;
+  const btn = document.getElementById('authSubmitBtn');
+  btn.disabled = true;
+  document.getElementById('authSubmitSpinner').classList.remove('hidden');
+
+  try {
+    if (authModalMode === 'signup') {
+      if (fullName) localStorage.setItem('hyderabadwala_pending_name', fullName);
+      if (homeZone) localStorage.setItem('hyderabadwala_pending_zone', homeZone);
+      const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { full_name: fullName, home_zone: homeZone } } });
+      if (error) throw error;
+      if (data?.session) { await syncUserSession(data.session); closeAuthModal(); showToast('Account created!', 'success'); }
+      else showAuthAlert('Confirmation email sent! Check your inbox.', false);
+    } else {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await syncUserSession(data.session);
+      closeAuthModal();
+      showToast('Signed in successfully!', 'success');
+    }
+  } catch (err) {
+    showAuthAlert(err.message || 'Authentication failed.');
+  } finally {
+    btn.disabled = false;
+    document.getElementById('authSubmitSpinner').classList.add('hidden');
+  }
+}
+
+/* Map (Pure OpenStreetMap Tiles, Static Pins for 60fps) */
+function initMainMap() {
+  if (mainMap) return;
+  mainMap = L.map('hyderabadMap', { center: HYD_CENTER, zoom: 13 });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(mainMap);
+  markersLayer = L.layerGroup().addTo(mainMap);
+}
+
+function createStatusIcon(status) {
+  const hex = status === 'Resolved' ? '#059669' : status === 'Confirmed' ? '#d97706' : '#e11d48';
+  return L.divIcon({
+    className: 'civic-pin-wrapper',
+    html: `<svg width="28" height="28" viewBox="0 0 24 24" fill="${hex}" stroke="#ffffff" stroke-width="2"><path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"></path><circle cx="12" cy="11" r="2.3" fill="#ffffff" stroke="none"></circle></svg>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 27],
+    popupAnchor: [0, -25]
+  });
+}
+
+function renderMapMarkers(reports) {
+  if (!markersLayer) return;
+  markersLayer.clearLayers();
+  markerById = {};
+  reports.forEach((r) => {
+    const lat = parseFloat(r.latitude);
+    const lng = parseFloat(r.longitude);
+    if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+    const status = r.status || 'Open';
+    const cat = mapAiCategoryToMunicipal(r.category, r.category);
+    const town = normalizeTown(r.zone);
+    const imgUrl = r.image_url || r.before_image_url || '';
+    const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+    const html = `
+      <div style="width:224px;font-family:'Plus Jakarta Sans',sans-serif;">
+        ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="Issue" style="width:100%;height:105px;object-fit:cover;border-radius:10px;margin-bottom:6px;" />` : ''}
+        <div style="font-size:11px;font-weight:700;color:#059669;">${escapeHtml(town)} • ${escapeHtml(I18N[currentLang].statusLabels[status] || status)}</div>
+        <div style="font-size:13px;font-weight:800;color:#0f172a;margin:2px 0 4px;">${escapeHtml(cat)}</div>
+        <div style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#64748b;margin-bottom:8px;">${lat.toFixed(5)}, ${lng.toFixed(5)}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <a href="${escapeHtml(dirUrl)}" target="_blank" rel="noopener noreferrer" style="text-align:center;background:#ecfdf5;color:#059669;border:1px solid #a7f3d0;border-radius:8px;padding:6px;font-size:11px;font-weight:700;text-decoration:none;">Directions</a>
+          <button type="button" onclick="scrollToReportCard('${escapeHtml(r.id)}')" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:6px;font-size:11px;font-weight:700;cursor:pointer;">Inspect</button>
+        </div>
+      </div>
+    `;
+    markerById[r.id] = L.marker([lat, lng], { icon: createStatusIcon(status) }).bindPopup(html, { maxWidth: 250 }).addTo(markersLayer);
+  });
+}
+
+function focusReportOnMap(id, lat, lng) {
+  if (!mainMap || Number.isNaN(lat) || Number.isNaN(lng)) return;
+  switchMainSection('issues');
+  setTimeout(() => {
+    mainMap.invalidateSize();
+    mainMap.flyTo([lat, lng], 16, { duration: 0.5 });
+    setTimeout(() => markerById[id]?.openPopup(), 350);
+    if (window.innerWidth < 1024) document.getElementById('hyderabadMap').scrollIntoView({ behavior: 'smooth' });
+  }, 80);
+}
+
+function scrollToReportCard(id) {
+  const card = document.getElementById(`report-card-${id}`);
+  if (!card) return;
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  card.classList.add('card-highlight');
+  setTimeout(() => card.classList.remove('card-highlight'), 2000);
+}
+
+/* Filters, Data & Feed Rendering */
+function renderCategoryPills() {
+  const el = document.getElementById('categoryFilterPills');
+  el.innerHTML = ['ALL', ...MUNICIPAL_CATEGORIES].map((cat) => {
+    const active = selectedCategory === cat;
+    return `<button type="button" onclick="selectCategoryPill('${escapeHtml(cat)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer ${active ? 'bg-[#059669] text-white' : 'bg-slate-100 text-slate-700 border border-[#E2E8F0] hover:bg-slate-200'}">${escapeHtml(cat === 'ALL' ? 'All Categories' : cat)}</button>`;
+  }).join('');
+}
+
+function selectCategoryPill(cat) { selectedCategory = cat; renderCategoryPills(); renderFilteredView(); }
+
+function selectStatusPill(status) {
+  selectedStatus = status;
+  document.querySelectorAll('.status-pill').forEach((btn) => {
+    const st = btn.getAttribute('data-status');
+    btn.className = st === status
+      ? 'status-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-[#059669] text-white cursor-pointer shrink-0'
+      : `status-pill px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer shrink-0 ${
+          st === 'Open' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
+          st === 'Confirmed' ? 'bg-amber-50 text-amber-800 border border-amber-200' :
+          st === 'Resolved' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
+          'bg-slate-100 text-slate-700 border border-[#E2E8F0]'
+        }`;
+  });
+  renderFilteredView();
+}
+
+async function fetchReports() {
+  document.getElementById('refreshIcon')?.classList.add('animate-spin');
+  try {
+    const { data, error } = await supabaseClient.from('civic_reports').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    allReports = Array.isArray(data) ? data : [];
+    updateHeroCounters();
+    renderFilteredView();
+    if (currentSection === 'stats') renderCityStatsDashboard();
+  } catch (err) {
+    showToast(`Failed to load reports: ${err.message}`, 'error');
+  } finally {
+    document.getElementById('feedLoading').classList.add('hidden');
+    document.getElementById('refreshIcon')?.classList.remove('animate-spin');
+  }
+}
+
+async function fetchLeaderboard() {
+  try {
+    const { data } = await supabaseClient.from('citizen_profiles').select('*').order('points', { ascending: false }).limit(50);
+    if (Array.isArray(data)) leaderboardProfiles = data;
+  } catch (_) {}
+  updateHeroCounters();
+  if (currentSection === 'heroes') renderHeroesLeaderboard();
+}
+
+function updateHeroCounters() {
+  const verified = allReports.filter((r) => r.status === 'Confirmed' || (r.confirm_count || 0) >= 3).length;
+  const resolved = allReports.filter((r) => r.status === 'Resolved').length;
+  const heroes = new Set();
+  allReports.forEach((r) => {
+    if (r.user_id) heroes.add(String(r.user_id));
+    else if (r.reporter_name && r.reporter_name !== 'Guest Citizen') heroes.add(r.reporter_name);
+  });
+  leaderboardProfiles.forEach((p) => { if (p.id) heroes.add(String(p.id)); });
+
+  document.getElementById('heroStatTotal').textContent = allReports.length;
+  document.getElementById('heroStatVerified').textContent = verified;
+  document.getElementById('heroStatResolved').textContent = resolved;
+  document.getElementById('heroStatHeroes').textContent = Math.max(heroes.size, leaderboardProfiles.length);
+}
+
+function updateMyReportsCounters() {
+  const mine = currentUser ? allReports.filter((r) => r.user_id && String(r.user_id) === String(currentUser.id)) : [];
+  document.getElementById('myReportsCountBadge').textContent = mine.length;
+  const bar = document.getElementById('myReportsSummaryBar');
+  if (activeFeedTab === 'MINE' && currentUser) {
+    document.getElementById('myOpenCount').textContent = `Reported: ${mine.filter((r) => (r.status || 'Open') === 'Open').length}`;
+    document.getElementById('myConfirmedCount').textContent = `Verified: ${mine.filter((r) => r.status === 'Confirmed').length}`;
+    document.getElementById('myResolvedCount').textContent = `Resolved: ${mine.filter((r) => r.status === 'Resolved').length}`;
+    bar.classList.remove('hidden');
+  } else {
+    bar.classList.add('hidden');
+  }
+}
+
+function setFeedTab(tab) {
+  activeFeedTab = tab;
+  const a = document.getElementById('tabAllReports');
+  const m = document.getElementById('tabMyReports');
+  const b = document.getElementById('myReportsCountBadge');
+  a.className = tab === 'ALL' ? 'flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-[#059669] text-white cursor-pointer' : 'flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 cursor-pointer';
+  m.className = tab === 'MINE' ? 'flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-[#059669] text-white cursor-pointer' : 'flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 cursor-pointer';
+  b.className = tab === 'MINE' ? 'px-1.5 py-0.5 rounded-md bg-white/25 text-white font-mono text-[11px] font-bold' : 'px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-800 font-mono text-[11px] font-bold';
+  renderFilteredView();
+}
+
+function getFilteredReports() {
+  const town = document.getElementById('townFilterSelect').value;
+  const sort = document.getElementById('sortFilterSelect').value;
+  const list = allReports.filter((r) => {
+    if (activeFeedTab === 'MINE' && (!currentUser || String(r.user_id) !== String(currentUser.id))) return false;
+    if (town !== 'ALL' && normalizeTown(r.zone) !== town) return false;
+    if (selectedCategory !== 'ALL' && mapAiCategoryToMunicipal(r.category, r.category) !== selectedCategory) return false;
+    if (selectedStatus !== 'ALL' && (r.status || 'Open') !== selectedStatus) return false;
+    return true;
+  });
+
+  if (sort === 'priority') {
+    const w = { Confirmed: 2, Open: 1, Resolved: 0 };
+    return [...list].sort((a, b) => ((w[b.status || 'Open'] || 0) - (w[a.status || 'Open'] || 0)) || ((b.confirm_count || 0) - (a.confirm_count || 0)) || (new Date(b.created_at) - new Date(a.created_at)));
+  }
+  return list;
+}
+
+function renderFilteredView() {
+  updateMyReportsCounters();
+  const filtered = getFilteredReports();
+  document.getElementById('feedCountBadge').textContent = `${filtered.length} ${filtered.length === 1 ? 'issue' : 'issues'}`;
+  renderFeed(filtered);
+  renderMapMarkers(filtered);
+}
+
+function renderFeed(reports) {
+  const feedEl = document.getElementById('reportsFeed');
+  const emptyEl = document.getElementById('feedEmpty');
+
+  if (!reports.length) {
+    feedEl.innerHTML = '';
+    const isGuestMine = activeFeedTab === 'MINE' && !currentUser;
+    document.getElementById('emptyTitle').textContent = isGuestMine ? 'Sign in to view your personal reports' : 'No matching civic issues';
+    document.getElementById('emptySub').textContent = isGuestMine ? 'Sign in to track issues you report and earn Civic Points.' : 'Adjust filters or report the first issue in this town.';
+    document.getElementById('emptyPrimaryCtaBtn').classList.toggle('hidden', isGuestMine);
+    document.getElementById('emptySignInCtaBtn').classList.toggle('hidden', !isGuestMine);
+    emptyEl.classList.remove('hidden');
+    return;
+  }
+
+  emptyEl.classList.add('hidden');
+  const confirmedIds = getConfirmedIds();
+  const badgeMap = {
+    Open: 'bg-rose-50 text-rose-700 border-rose-200',
+    Confirmed: 'bg-amber-50 text-amber-800 border-amber-200',
+    Resolved: 'bg-emerald-50 text-[#059669] border-emerald-200'
+  };
+
+  feedEl.innerHTML = reports.map((r) => {
+    const status = r.status || 'Open';
+    const cat = mapAiCategoryToMunicipal(r.category, r.category);
+    const town = normalizeTown(r.zone);
+    const beforeUrl = r.image_url || r.before_image_url || '';
+    const afterUrl = r.resolved_image_url || r.after_image_url || '';
+    const isResolved = status === 'Resolved' && Boolean(afterUrl);
+    const hasConfirmed = confirmedIds.includes(r.id);
+    const count = r.confirm_count || 0;
+    const lat = parseFloat(r.latitude);
+    const lng = parseFloat(r.longitude);
+    const hasCoords = !Number.isNaN(lat) && !Number.isNaN(lng);
+    const waText = `*Hyderabadwala Civic Alert*\n*Category:* ${cat}\n*Town:* ${town}\n*Status:* ${status} (${count} confirmations)\n*Address:* ${r.address || town}\n${window.location.origin}`;
+
+    return `
+      <article id="report-card-${escapeHtml(r.id)}" class="civic-card overflow-hidden">
+        ${isResolved ? `
+          <div class="p-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] space-y-2">
+            <div class="flex items-center justify-between px-1">
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-[#059669]">✓ Verified Before vs. After Showcase</span>
+              <span class="font-mono text-[10px] text-slate-500">${r.resolved_at ? escapeHtml(formatRelativeTime(r.resolved_at)) : ''}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="relative rounded-xl overflow-hidden border border-rose-200"><img src="${escapeHtml(beforeUrl)}" alt="Before" loading="lazy" class="w-full h-44 object-cover" /><span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">${escapeHtml(t('beforeLabel'))}</span></div>
+              <div class="relative rounded-xl overflow-hidden border border-emerald-300"><img src="${escapeHtml(afterUrl)}" alt="After" loading="lazy" class="w-full h-44 object-cover" /><span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#059669] text-white font-mono text-[10px] font-bold">${escapeHtml(t('afterLabel'))}</span></div>
+            </div>
+          </div>
+        ` : (beforeUrl ? `
+          <div class="relative bg-slate-100 border-b border-[#E2E8F0]">
+            <img src="${escapeHtml(beforeUrl)}" alt="${escapeHtml(cat)}" loading="lazy" class="w-full h-56 object-cover" />
+            ${count >= 3 && status !== 'Resolved' ? `<span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold">⚡ High Priority • ${count} Neighbours</span>` : ''}
+          </div>
+        ` : '')}
+        <div class="p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-[#059669] border border-emerald-200 text-xs font-bold">${escapeHtml(town)}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-[#0F172A] border border-[#E2E8F0] text-xs font-semibold">${escapeHtml(cat)}</span>
+              ${r.ai_verified !== false ? '<span class="px-2 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-bold">✓ AI Verified</span>' : ''}
+            </div>
+            <span class="px-2.5 py-1 rounded-full border text-xs font-bold ${badgeMap[status] || badgeMap.Open}">${escapeHtml(I18N[currentLang].statusLabels[status] || status)}</span>
+          </div>
+          ${r.summary ? `<p class="text-sm font-medium text-[#0F172A] leading-relaxed">${escapeHtml(r.summary)}</p>` : ''}
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <div>
+              <span>${escapeHtml(t('reportedBy'))} <strong class="text-[#0F172A]">${escapeHtml(r.reporter_name || 'Hyderabad Citizen')}</strong></span>
+              ${isResolved ? `<span class="ml-3 text-[#059669] font-semibold">${escapeHtml(t('resolvedBy'))} <strong>${escapeHtml(r.resolved_by_name || 'Volunteer')}</strong></span>` : ''}
+            </div>
+            <span class="font-mono text-[11px]">${escapeHtml(formatRelativeTime(r.created_at))}</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span class="truncate">📍 ${escapeHtml(r.address || 'Hyderabad, Sindh')}</span>
+            ${hasCoords ? `<button type="button" onclick="focusReportOnMap('${escapeHtml(r.id)}', ${lat}, ${lng})" class="text-[#059669] font-bold shrink-0 cursor-pointer">${escapeHtml(t('focusMap'))} →</button>` : ''}
+          </div>
+          <div class="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center gap-2">
+            <button type="button" onclick="confirmReport('${escapeHtml(r.id)}')" ${hasConfirmed || status === 'Resolved' ? 'disabled' : ''} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${hasConfirmed ? 'bg-amber-100 text-amber-900 border border-amber-300' : status === 'Resolved' ? 'bg-slate-100 text-slate-400 border border-[#E2E8F0]' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'}">
+              <span>${hasConfirmed ? escapeHtml(t('confirmedDone')) : escapeHtml(t('confirmBtn'))}</span>
+              <span class="px-1.5 py-0.5 rounded bg-white border border-amber-200 font-mono">${count}</span>
+            </button>
+            ${status !== 'Resolved' ? `<button type="button" onclick="openResolveModal('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#059669] border border-emerald-200 text-xs font-bold cursor-pointer">${escapeHtml(t('markResolvedBtn'))}</button>` : ''}
+            <button type="button" onclick="openOfficialComplaintModal('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold cursor-pointer">${escapeHtml(t('officialComplaintBtn'))}</button>
+            <a href="https://wa.me/?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener noreferrer" class="ml-auto px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold">WhatsApp</a>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+async function confirmReport(reportId) {
+  if (getConfirmedIds().includes(reportId)) return;
+  const idx = allReports.findIndex((r) => String(r.id) === String(reportId));
+  if (idx === -1) return;
+  const r = allReports[idx];
+  const nextCount = (r.confirm_count || 0) + 1;
+  const nextStatus = r.status === 'Resolved' ? 'Resolved' : (nextCount >= 3 ? 'Confirmed' : (r.status || 'Open'));
+
+  try {
+    const { data, error } = await supabaseClient.from('civic_reports').update({ confirm_count: nextCount, status: nextStatus }).eq('id', r.id).select().single();
+    if (error) throw error;
+    allReports[idx] = data || { ...r, confirm_count: nextCount, status: nextStatus };
+    markIdConfirmedLocally(r.id);
+    updateHeroCounters();
+    renderFilteredView();
+    if (currentUser) { await awardCivicPoints(5); showToast('Confirmed! +5 Civic Points awarded.', 'success'); }
+    else showToast(nextCount >= 3 ? '3 confirmations reached — Verified!' : 'Neighbour confirmation saved!', 'success');
+  } catch (err) {
+    showToast(`Could not confirm: ${err.message}`, 'error');
+  }
+}
+
+/* City Stats Scoreboard */
+function renderCityStatsDashboard() {
+  document.getElementById('townScoreboardGrid').innerHTML = HYD_TOWNS.map((town) => {
+    const list = allReports.filter((r) => normalizeTown(r.zone) === town);
+    const verified = list.filter((r) => r.status === 'Confirmed' || (r.confirm_count || 0) >= 3).length;
+    const resolved = list.filter((r) => r.status === 'Resolved').length;
+    const pct = list.length ? Math.round((resolved / list.length) * 100) : 0;
+    const counts = {};
+    list.forEach((r) => { const c = mapAiCategoryToMunicipal(r.category, r.category); counts[c] = (counts[c] || 0) + 1; });
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    return `
+      <div class="civic-card p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div><h3 class="font-extrabold text-lg text-[#0F172A]">${escapeHtml(town)}</h3><p class="font-mono text-xs text-slate-500">${list.length} total reports</p></div>
+          <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-xl ${pct >= 50 ? 'bg-emerald-50 text-[#059669] border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${pct}% Resolved</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-[#E2E8F0]"><div class="h-full bg-[#059669]" style="width:${pct}%"></div></div>
+        <div class="flex justify-between font-mono text-[11px] text-slate-500"><span>Verified: <strong class="text-amber-600">${verified}</strong></span><span>Resolved: <strong class="text-[#059669]">${resolved}</strong></span></div>
+        <div class="pt-2 border-t border-[#E2E8F0] flex flex-wrap gap-1.5">
+          ${top.length ? top.map(([c, n]) => `<span class="px-2 py-0.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[11px]">${escapeHtml(c)} <strong class="font-mono text-[#059669]">${n}</strong></span>`).join('') : '<span class="text-xs text-slate-400">No reports yet</span>'}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const total = Math.max(1, allReports.length);
+  document.getElementById('cityCategoryDistribution').innerHTML = MUNICIPAL_CATEGORIES.map((cat) => {
+    const cnt = allReports.filter((r) => mapAiCategoryToMunicipal(r.category, r.category) === cat).length;
+    const pct = Math.round((cnt / total) * 100);
+    return `
+      <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 space-y-2">
+        <div class="flex justify-between gap-2"><span class="text-xs font-bold text-[#0F172A] truncate">${escapeHtml(cat)}</span><span class="font-mono text-xs font-extrabold text-[#059669]">${cnt}</span></div>
+        <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-[#059669]" style="width:${pct}%"></div></div>
+        <p class="font-mono text-[10px] text-slate-500">${pct}% of city total</p>
+      </div>
+    `;
+  }).join('');
+}
+
+/* Visual Graphic Civic Hero Card (1080x1080 PNG Generator) */
+function computeHeroStatsForPerson(userId, name) {
+  let reported = 0, resolved = 0;
+  const target = String(name || '').trim().toLowerCase();
+  allReports.forEach((r) => {
+    const matchU = userId && r.user_id && String(r.user_id) === String(userId);
+    const matchN = target && r.reporter_name && r.reporter_name.trim().toLowerCase() === target;
+    if (matchU || matchN) reported += 1;
+    if (r.status === 'Resolved' && (matchU || (target && r.resolved_by_name?.trim().toLowerCase() === target))) resolved += 1;
+  });
+  return { reported, resolved };
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+  else ctx.rect(x, y, w, h);
+}
+
+function generateHeroCardPng({ name, points, town, reported, resolved }) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1080;
+  const ctx = canvas.getContext('2d');
+  const rank = getRankInfo(points);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, 1080, 1080);
+
+  ctx.fillStyle = '#F8FAFC';
+  drawRoundedRect(ctx, 36, 36, 1008, 1008, 40);
+  ctx.fill();
+  ctx.strokeStyle = '#E2E8F0';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Emerald Geometric Header
+  ctx.save();
+  drawRoundedRect(ctx, 36, 36, 1008, 300, 40);
+  ctx.clip();
+  const grad = ctx.createLinearGradient(36, 36, 1044, 336);
+  grad.addColorStop(0, '#059669');
+  grad.addColorStop(1, '#047857');
+  ctx.fillStyle = grad;
+  ctx.fillRect(36, 36, 1008, 300);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.09)';
+  ctx.beginPath(); ctx.arc(950, 90, 170, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(140, 310, 130, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  drawRoundedRect(ctx, 92, 86, 620, 56, 28);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('HYDERABADWALA — OFFICIAL CIVIC HERO', 120, 114);
+
+  ctx.fillStyle = '#ECFDF5';
+  ctx.font = '800 44px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('Certificate of Civic Action', 92, 206);
+  ctx.fillStyle = '#D1FAE5';
+  ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(`Hyderabad, Sindh • ${normalizeTown(town)}`, 92, 260);
+
+  // Citizen Name & Rank
+  ctx.fillStyle = '#FFFFFF';
+  drawRoundedRect(ctx, 84, 384, 912, 240, 28);
+  ctx.fill();
+  ctx.strokeStyle = '#E2E8F0';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#64748B';
+  ctx.font = '700 20px "JetBrains Mono", monospace';
+  ctx.fillText('AWARDED TO CITIZEN', 126, 434);
+
+  let fs = 54;
+  ctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`;
+  while (ctx.measureText(name).width > 820 && fs > 32) {
+    fs -= 2;
+    ctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`;
+  }
+  ctx.fillStyle = '#0F172A';
+  ctx.fillText(name, 126, 498);
+
+  const rankText = `${rank.icon}  ${rank.label.toUpperCase()}`;
+  ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
+  const rw = Math.min(460, ctx.measureText(rankText).width + 64);
+  ctx.fillStyle = '#ECFDF5';
+  drawRoundedRect(ctx, 126, 544, rw, 52, 26);
+  ctx.fill();
+  ctx.strokeStyle = '#059669';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.fillStyle = '#059669';
+  ctx.fillText(rankText, 158, 570);
+
+  // Stats Boxes
+  [
+    { label: 'TOTAL POINTS', val: String(points), col: '#059669', bg: '#ECFDF5', br: '#A7F3D0' },
+    { label: 'ISSUES REPORTED', val: String(reported), col: '#0F172A', bg: '#FFFFFF', br: '#E2E8F0' },
+    { label: 'ISSUES RESOLVED', val: String(resolved), col: '#047857', bg: '#FFFFFF', br: '#E2E8F0' }
+  ].forEach((s, i) => {
+    const bx = 84 + i * 313;
+    ctx.fillStyle = s.bg;
+    drawRoundedRect(ctx, bx, 660, 286, 186, 24);
+    ctx.fill();
+    ctx.strokeStyle = s.br;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#64748B';
+    ctx.font = '700 18px "JetBrains Mono", monospace';
+    ctx.fillText(s.label, bx + 143, 712);
+    ctx.fillStyle = s.col;
+    ctx.font = '800 66px "JetBrains Mono", monospace';
+    ctx.fillText(s.val, bx + 143, 786);
+  });
+
+  // Verified Seal
+  ctx.save();
+  ctx.translate(890, 930);
+  ctx.rotate(-0.14);
+  ctx.strokeStyle = '#059669';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([6, 5]);
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#059669';
+  ctx.textAlign = 'center';
+  ctx.font = '800 14px "JetBrains Mono", monospace';
+  ctx.fillText('VERIFIED', 0, -14);
+  ctx.font = '800 26px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('✓', 0, 12);
+  ctx.font = '700 12px "JetBrains Mono", monospace';
+  ctx.fillText('CIVIC SEAL', 0, 34);
+  ctx.restore();
+
+  // Footer
+  ctx.strokeStyle = '#E2E8F0';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(84, 886); ctx.lineTo(790, 886); ctx.stroke();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#059669';
+  ctx.font = '800 28px "JetBrains Mono", monospace';
+  ctx.fillText('hyderabadwala.vercel.app', 84, 932);
+  ctx.fillStyle = '#64748B';
+  ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(`Independent Civic Platform • ${new Date().toLocaleDateString('en-PK')}`, 84, 974);
+
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => {
+      const dataUrl = canvas.toDataURL('image/png');
+      const file = new File([blob], 'Hyderabadwala-Hero-Card.png', { type: 'image/png' });
+      resolve({ dataUrl, file });
+    }, 'image/png');
+  });
+}
+
+async function openHeroCardModal({ userId, name, points, town }) {
+  const { reported, resolved } = computeHeroStatsForPerson(userId, name);
+  const { dataUrl, file } = await generateHeroCardPng({ name, points, town, reported, resolved });
+  currentHeroCardDataUrl = dataUrl;
+  currentHeroCardFile = file;
+  document.getElementById('heroCardPreviewImg').src = dataUrl;
+  document.getElementById('heroCardModal').classList.remove('hidden');
+}
+
+function closeHeroCardModal() { document.getElementById('heroCardModal').classList.add('hidden'); }
+
+function downloadCurrentHeroCardPng() {
+  if (!currentHeroCardDataUrl) return;
+  const a = document.createElement('a');
+  a.href = currentHeroCardDataUrl;
+  a.download = 'Hyderabadwala-Hero-Card.png';
+  a.click();
+  showToast('Downloaded Hyderabadwala-Hero-Card.png!', 'success');
+}
+
+async function shareCurrentHeroCardPng() {
+  if (!currentHeroCardFile) return;
+  if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [currentHeroCardFile] }))) {
+    try {
+      await navigator.share({ files: [currentHeroCardFile], title: 'My Hyderabadwala Civic Hero Card' });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  downloadCurrentHeroCardPng();
+  showToast('Card downloaded! Attach Hyderabadwala-Hero-Card.png in WhatsApp.', 'info');
+}
+
+/* Heroes Leaderboard */
+function renderHeroesLeaderboard() {
+  const spot = document.getElementById('myHeroSpotlight');
+  const listEl = document.getElementById('heroesLeaderboardList');
+
+  if (currentUser) {
+    const name = getDisplayNameForUser();
+    const pts = currentProfile?.points ?? 0;
+    const town = normalizeTown(currentProfile?.home_zone || 'Qasimabad');
+    const rank = getRankInfo(pts);
+    spot.innerHTML = `
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-14 h-14 rounded-2xl bg-[#059669] text-white flex items-center justify-center text-xl font-extrabold shrink-0">${escapeHtml(name.charAt(0).toUpperCase())}</div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2"><h3 class="font-extrabold text-lg text-[#0F172A]">${escapeHtml(name)}</h3><span class="px-2.5 py-0.5 rounded-lg border text-xs font-bold ${rank.badgeClass}">${rank.icon} ${escapeHtml(rank.label)}</span></div>
+            <p class="text-xs text-slate-500 mt-0.5 font-mono">${escapeHtml(town)} • <strong class="text-[#059669]">${pts} Civic Points</strong></p>
+          </div>
+        </div>
+        <button type="button" onclick="openHeroCardModal({ userId: '${escapeHtml(currentUser.id)}', name: '${escapeHtml(name)}', points: ${pts}, town: '${escapeHtml(town)}' })" class="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold cursor-pointer shrink-0">Share Hero Card</button>
+      </div>
+    `;
+  } else {
+    spot.innerHTML = `
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div><h3 class="font-bold text-base text-[#0F172A]">Claim Your Citizen Hero Card</h3><p class="text-xs text-slate-500">Sign in to earn +10 Report, +5 Confirm, and +25 Resolve points.</p></div>
+        <button type="button" onclick="openAuthModal()" class="px-4 py-2.5 rounded-xl bg-[#059669] text-white text-xs font-extrabold cursor-pointer shrink-0">Sign In to Compete</button>
+      </div>
+    `;
+  }
+
+  let heroes = [...leaderboardProfiles];
+  if (!heroes.length && allReports.length) {
+    const map = {};
+    allReports.forEach((r) => {
+      const n = r.reporter_name || 'Hyderabad Citizen';
+      if (n === 'Guest Citizen') return;
+      if (!map[n]) map[n] = { id: r.user_id || '', full_name: n, home_zone: normalizeTown(r.zone), points: 0 };
+      map[n].points += 10;
+    });
+    heroes = Object.values(map).sort((a, b) => b.points - a.points);
+  }
+
+  listEl.innerHTML = heroes.length ? heroes.map((h, i) => {
+    const pts = h.points || 0;
+    const rank = getRankInfo(pts);
+    const name = h.full_name || 'Hyderabad Citizen';
+    const town = normalizeTown(h.home_zone || 'Hyderabad');
+    return `
+      <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8FAFC]">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-8 h-8 rounded-xl font-mono text-xs font-extrabold flex items-center justify-center shrink-0 ${i === 0 ? 'bg-yellow-400 text-slate-950' : i === 1 ? 'bg-slate-300 text-slate-900' : i === 2 ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 border border-[#E2E8F0]'}">#${i + 1}</span>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2"><p class="font-bold text-sm text-[#0F172A] truncate">${escapeHtml(name)}</p><span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${rank.badgeClass}">${rank.icon} ${escapeHtml(rank.label)}</span></div>
+            <p class="text-xs text-slate-500 font-mono">${escapeHtml(town)}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <span class="font-mono text-sm font-extrabold text-[#059669]">${pts} pts</span>
+          <button type="button" onclick="openHeroCardModal({ userId: '${escapeHtml(h.id || '')}', name: '${escapeHtml(name)}', points: ${pts}, town: '${escapeHtml(town)}' })" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#059669] text-[11px] font-bold cursor-pointer">Share Hero Card</button>
+        </div>
+      </div>
+    `;
+  }).join('') : '<div class="p-8 text-center text-sm text-slate-500">No ranked heroes yet.</div>';
+}
+
+/* 1-Click Official Complaint */
+function openOfficialComplaintModal(reportId) {
+  const r = allReports.find((x) => String(x.id) === String(reportId));
+  if (!r) return;
+  const cat = mapAiCategoryToMunicipal(r.category, r.category);
+  const town = normalizeTown(r.zone);
+  const lat = parseFloat(r.latitude), lng = parseFloat(r.longitude);
+  const hasCoords = !Number.isNaN(lat) && !Number.isNaN(lng);
+  const letter = [
+    'TO:',
+    '1. The Deputy Commissioner, Hyderabad District, Sindh',
+    '2. The Municipal Commissioner, Hyderabad Municipal Corporation (HMC)',
+    '',
+    `SUBJECT: Urgent Municipal Action Required — ${cat} in ${town}, Hyderabad`,
+    `TRACKING REF: HYD-${String(r.id).slice(0, 8).toUpperCase()}`,
+    `DATE: ${r.created_at ? new Date(r.created_at).toLocaleString('en-PK') : new Date().toLocaleString('en-PK')}`,
+    '',
+    'Respected Sir/Madam,',
+    '',
+    `Residents of ${town}, Hyderabad request urgent municipal inspection and resolution of the following verified civic hazard:`,
+    `• Category: ${cat}`,
+    `• Town: ${town}, Hyderabad`,
+    `• Address: ${r.address || town + ', Hyderabad'}`,
+    `• GPS Coordinates: ${hasCoords ? `${lat.toFixed(6)}, ${lng.toFixed(6)}` : 'See Hyderabadwala Map'}`,
+    `• Google Maps Pin: ${hasCoords ? `https://www.google.com/maps?q=${lat},${lng}` : window.location.origin}`,
+    `• Verification: AI Photo Verified + ${r.confirm_count || 0} Neighbour Confirmation(s)`,
+    `• Evidence Photo: ${r.image_url || 'Uploaded on Hyderabadwala'}`,
+    '',
+    `Summary: ${r.summary || 'Public street/municipal hazard requiring immediate remediation.'}`,
+    '',
+    'Submitted respectfully,',
+    currentUser ? getDisplayNameForUser() : (r.reporter_name || 'Concerned Citizen of Hyderabad'),
+    '(Generated via Hyderabadwala — Independent Civic Platform)'
+  ].join('\n');
+
+  document.getElementById('complaintLetterText').value = letter;
+  document.getElementById('sendComplaintWhatsAppBtn').href = `https://wa.me/?text=${encodeURIComponent(letter)}`;
+  document.getElementById('complaintModal').classList.remove('hidden');
+}
+function closeComplaintModal() { document.getElementById('complaintModal').classList.add('hidden'); }
+
+/* Compression, GPS, Report & Resolve */
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith('image/')) return reject(new Error('Please select a valid image.'));
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = async () => {
+        const render = (wMax, q) => {
+          const s = img.width > wMax ? wMax / img.width : 1;
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * s);
+          c.height = Math.round(img.height * s);
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          const dataUrl = c.toDataURL('image/jpeg', q);
+          return new Promise((res) => c.toBlob((blob) => res({ blob, dataUrl }), 'image/jpeg', q));
+        };
+        let out = await render(800, 0.7);
+        for (const q of [0.6, 0.5, 0.42]) { if (out.blob.size <= 153600) break; out = await render(800, q); }
+        if (out.blob.size > 153600) out = await render(640, 0.55);
+        resolve({ blob: out.blob, dataUrl: out.dataUrl, sizeKB: Math.round(out.blob.size / 1024), originalKB: Math.round(file.size / 1024) });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function openReportModal() {
+  updateAuthUI();
+  if (currentProfile?.home_zone) document.getElementById('reportZone').value = normalizeTown(currentProfile.home_zone);
+  document.getElementById('aiAlertBox').classList.add('hidden');
+  document.getElementById('reportModal').classList.remove('hidden');
+  detectGPS();
+}
+function closeReportModal() { document.getElementById('reportModal').classList.add('hidden'); }
+
+function initOrUpdatePickerMap(lat, lng) {
+  document.getElementById('pickerMapContainer').classList.remove('hidden');
+  if (!pickerMap) {
+    pickerMap = L.map('pickerMap', { center: [lat, lng], zoom: 15 });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(pickerMap);
+    pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
+    pickerMarker.on('dragend', () => { const p = pickerMarker.getLatLng(); setPickedCoordinates(p.lat, p.lng, true); });
+    pickerMap.on('click', (e) => { pickerMarker.setLatLng(e.latlng); setPickedCoordinates(e.latlng.lat, e.latlng.lng, true); });
+  } else {
+    pickerMap.setView([lat, lng], 15);
+    pickerMarker.setLatLng([lat, lng]);
+  }
+  setTimeout(() => pickerMap.invalidateSize(), 180);
+}
+
+async function reverseGeocodeNominatim(lat, lng) {
+  try {
+    const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=en`);
+    if (!resp.ok) return;
+    const d = await resp.json();
+    const a = d.address || {};
+    const txt = [a.road || a.residential, a.neighbourhood || a.suburb, a.city_district || a.town || 'Hyderabad'].filter(Boolean).join(', ') || d.display_name || 'Hyderabad, Sindh';
+    document.getElementById('reportAddress').value = txt;
+    document.getElementById('reportZone').value = detectZoneFromAddress(d.display_name || txt);
+  } catch (_) {}
+}
+
+function setPickedCoordinates(lat, lng, rev = true) {
+  const fLat = Number(lat).toFixed(6), fLng = Number(lng).toFixed(6);
+  document.getElementById('reportLat').value = fLat;
+  document.getElementById('reportLng').value = fLng;
+  document.getElementById('pickerCoordsDisplay').textContent = `${fLat}, ${fLng}`;
+  const b = document.getElementById('gpsStatusBadge');
+  b.className = 'text-xs font-mono px-3 py-2 rounded-xl bg-emerald-50 text-[#059669] border border-emerald-200 font-semibold';
+  b.textContent = `GPS locked: ${fLat}, ${fLng}`;
+  if (rev) reverseGeocodeNominatim(fLat, fLng);
+}
+
+function detectGPS() {
+  const b = document.getElementById('gpsStatusBadge');
+  b.textContent = 'Detecting GPS...';
+  if (!navigator.geolocation) { setPickedCoordinates(HYD_CENTER[0], HYD_CENTER[1], false); initOrUpdatePickerMap(HYD_CENTER[0], HYD_CENTER[1]); return; }
+  navigator.geolocation.getCurrentPosition(
+    (p) => setPickedCoordinates(p.coords.latitude, p.coords.longitude, true),
+    () => { b.textContent = 'GPS blocked — tap map to set pin.'; setPickedCoordinates(HYD_CENTER[0], HYD_CENTER[1], true); initOrUpdatePickerMap(HYD_CENTER[0], HYD_CENTER[1]); },
+    { enableHighAccuracy: true, timeout: 8000 }
+  );
+}
+
+async function handleReportSubmit(e) {
+  e.preventDefault();
+  if (!compressedReportImage) return showToast('Capture or upload a photo first.', 'warning');
+  const btn = document.getElementById('submitReportBtn');
+  btn.disabled = true;
+  document.getElementById('submitSpinner').classList.remove('hidden');
+  document.getElementById('submitBtnText').textContent = 'AI Verifying & Uploading...';
+
+  try {
+    const categoryHint = document.getElementById('reportCategory').value;
+    const vResp = await fetch('/api/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageBase64: compressedReportImage.dataUrl, categoryHint, language: currentLang })
+    });
+    const vData = await vResp.json();
+    if (!vResp.ok) throw new Error(vData.error || 'AI verification error.');
+    if (!vData.is_valid_civic_issue) {
+      const box = document.getElementById('aiAlertBox');
+      box.className = 'rounded-xl border p-3.5 text-sm bg-rose-50 border-rose-200 text-rose-800';
+      document.getElementById('aiAlertTitle').textContent = 'Photo Rejected by AI Inspector';
+      document.getElementById('aiAlertMsg').textContent = vData.rejection_reason || 'Upload a clear outdoor street/municipal issue photo.';
+      box.classList.remove('hidden');
+      return;
+    }
+
+    const fileName = `reports/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+    const { error: upErr } = await supabaseClient.storage.from('report-photos').upload(fileName, compressedReportImage.blob, { contentType: 'image/jpeg' });
+    if (upErr) throw upErr;
+    const imageUrl = supabaseClient.storage.from('report-photos').getPublicUrl(fileName).data.publicUrl;
+
+    const lat = parseFloat(document.getElementById('reportLat').value) || HYD_CENTER[0];
+    const lng = parseFloat(document.getElementById('reportLng').value) || HYD_CENTER[1];
+    const zone = document.getElementById('reportZone').value;
+    const finalCat = mapAiCategoryToMunicipal(vData.detected_category, categoryHint);
+
+    const { data: row, error: insErr } = await supabaseClient.from('civic_reports').insert([{
+      user_id: currentUser ? currentUser.id : null,
+      reporter_name: currentUser ? getDisplayNameForUser() : 'Guest Citizen',
+      category: finalCat,
+      zone,
+      address: document.getElementById('reportAddress').value.trim() || `${zone}, Hyderabad`,
+      latitude: lat,
+      longitude: lng,
+      image_url: imageUrl,
+      summary: vData.summary || `${finalCat} reported in ${zone}.`,
+      status: 'Open',
+      confirm_count: 0,
+      ai_verified: true
+    }]).select().single();
+
+    if (insErr) throw insErr;
+    allReports.unshift(row);
+    updateHeroCounters();
+    renderFilteredView();
+    if (currentUser) { await awardCivicPoints(10); showToast('Verified & published! +10 Civic Points!', 'success'); }
+    else showToast('Report AI-verified and published!', 'success');
+
+    compressedReportImage = null;
+    document.getElementById('photoPreviewWrap').classList.add('hidden');
+    document.getElementById('photoButtonsWrap').classList.remove('hidden');
+    document.getElementById('photoCompressHint').classList.remove('hidden');
+    document.getElementById('reportForm').reset();
+    closeReportModal();
+    focusReportOnMap(row.id, lat, lng);
+  } catch (err) {
+    showToast(err.message || 'Submission failed.', 'error');
+  } finally {
+    btn.disabled = false;
+    document.getElementById('submitSpinner').classList.add('hidden');
+    document.getElementById('submitBtnText').textContent = 'AI Verify & Submit (+10 Pts)';
+  }
+}
+
+function openResolveModal(id) {
+  const r = allReports.find((x) => String(x.id) === String(id));
+  if (!r) return;
+  activeResolveReportId = r.id;
+  compressedResolveImage = null;
+  document.getElementById('resolvePreviewWrap').classList.add('hidden');
+  document.getElementById('submitResolveBtn').disabled = true;
+  document.getElementById('resolveTargetMeta').textContent = `${normalizeTown(r.zone)} • ${mapAiCategoryToMunicipal(r.category, r.category)}`;
+  document.getElementById('resolveModal').classList.remove('hidden');
+}
+function closeResolveModal() { activeResolveReportId = null; document.getElementById('resolveModal').classList.add('hidden'); }
+
+async function handleResolveSubmit(e) {
+  e.preventDefault();
+  if (!activeResolveReportId || !compressedResolveImage) return;
+  const btn = document.getElementById('submitResolveBtn');
+  btn.disabled = true;
+  document.getElementById('resolveSpinner').classList.remove('hidden');
+
+  try {
+    const fileName = `resolutions/${activeResolveReportId}-${Date.now()}.jpg`;
+    const { error: upErr } = await supabaseClient.storage.from('report-photos').upload(fileName, compressedResolveImage.blob, { contentType: 'image/jpeg' });
+    if (upErr) throw upErr;
+    const resolvedUrl = supabaseClient.storage.from('report-photos').getPublicUrl(fileName).data.publicUrl;
+    const resolvedBy = currentUser ? getDisplayNameForUser() : 'Civic Volunteer';
+    const resolvedAt = new Date().toISOString();
+
+    const { data: updated, error } = await supabaseClient.from('civic_reports')
+      .update({ resolved_image_url: resolvedUrl, resolved_by_name: resolvedBy, resolved_at: resolvedAt, status: 'Resolved' })
+      .eq('id', activeResolveReportId)
+      .select()
+      .single();
+    if (error) throw error;
+
+    const idx = allReports.findIndex((x) => String(x.id) === String(activeResolveReportId));
+    if (idx !== -1) allReports[idx] = updated || { ...allReports[idx], resolved_image_url: resolvedUrl, resolved_by_name: resolvedBy, resolved_at: resolvedAt, status: 'Resolved' };
+
+    updateHeroCounters();
+    renderFilteredView();
+    closeResolveModal();
+    if (currentUser) { await awardCivicPoints(25); showToast('Resolved with Before/After proof! +25 Civic Points!', 'success'); }
+    else showToast('Issue marked Resolved!', 'success');
+  } catch (err) {
+    showToast(`Failed to resolve: ${err.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    document.getElementById('resolveSpinner').classList.add('hidden');
+  }
+}
+
+function applyTranslations() {
+  ['langToggleLabel', 'navSubtitle', 'heroEyebrow', 'heroCtaLabel', 'heroSecondaryCta', 'statLblTotal', 'statLblVerified', 'statLblResolved', 'statLblHeroes', 'tabAllLabel', 'tabMyLabel'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(id);
+  });
+  updateAuthUI();
+  if (allReports.length) renderFilteredView();
+}
+
+/* Single Boot Entry */
+document.addEventListener('DOMContentLoaded', async () => {
+  if (appBooted) return;
+  appBooted = true;
+
+  renderCategoryPills();
+  initMainMap();
+  applyTranslations();
+
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  await syncUserSession(session);
+  supabaseClient.auth.onAuthStateChange((_ev, s) => setTimeout(() => syncUserSession(s), 0));
+
+  await Promise.all([fetchReports(), fetchLeaderboard()]);
+
+  document.getElementById('langToggleBtn').addEventListener('click', () => {
+    currentLang = currentLang === 'en' ? 'ur' : 'en';
+    localStorage.setItem('hyderabadwala_lang', currentLang);
+    applyTranslations();
+  });
+
+  document.getElementById('authSignInBtn').addEventListener('click', openAuthModal);
+  document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
+  document.getElementById('authTabLogin').addEventListener('click', () => setAuthMode('login'));
+  document.getElementById('authTabSignup').addEventListener('click', () => setAuthMode('signup'));
+  document.getElementById('authForm').addEventListener('submit', handleEmailAuthSubmit);
+  document.getElementById('googleAuthBtn').addEventListener('click', async () => {
+    const { error } = await supabaseClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+    if (error) showAuthAlert(error.message);
+  });
+  document.getElementById('guestAuthBtn').addEventListener('click', () => {
+    isGuestMode = true; localStorage.setItem('hyderabadwala_guest', '1'); updateAuthUI(); closeAuthModal();
+  });
+
+  document.getElementById('userAccountBtn').addEventListener('click', () => document.getElementById('profileDrawer').classList.remove('hidden'));
+  document.getElementById('closeProfileDrawerBtn').addEventListener('click', () => document.getElementById('profileDrawer').classList.add('hidden'));
+  document.getElementById('profileDrawerBackdrop').addEventListener('click', () => document.getElementById('profileDrawer').classList.add('hidden'));
+  document.getElementById('profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentUser) return;
+    const { data, error } = await supabaseClient.from('citizen_profiles').upsert({
+      id: currentUser.id,
+      full_name: document.getElementById('profileFullName').value.trim(),
+      home_zone: document.getElementById('profileHomeZone').value,
+      points: currentProfile?.points ?? 0
+    }, { onConflict: 'id' }).select().single();
+    if (!error) { currentProfile = data; updateAuthUI(); fetchLeaderboard(); showToast('Profile updated!', 'success'); }
+  });
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await supabaseClient.auth.signOut();
+    currentUser = null; currentProfile = null;
+    document.getElementById('profileDrawer').classList.add('hidden');
+    if (activeFeedTab === 'MINE') setFeedTab('ALL');
+    updateAuthUI(); renderFilteredView();
+  });
+  document.getElementById('viewMyReportsFromProfileBtn').addEventListener('click', () => {
+    document.getElementById('profileDrawer').classList.add('hidden');
+    switchMainSection('issues'); setFeedTab('MINE');
+  });
+  document.getElementById('shareMyHeroCardBtn').addEventListener('click', () => {
+    document.getElementById('profileDrawer').classList.add('hidden');
+    openHeroCardModal({ userId: currentUser?.id || '', name: getDisplayNameForUser(), points: currentProfile?.points ?? 0, town: currentProfile?.home_zone || 'Qasimabad' });
+  });
+
+  document.getElementById('closeHeroCardModalBtn').addEventListener('click', closeHeroCardModal);
+  document.getElementById('shareHeroImageBtn').addEventListener('click', shareCurrentHeroCardPng);
+  document.getElementById('downloadHeroImageBtn').addEventListener('click', downloadCurrentHeroCardPng);
+
+  document.getElementById('tabAllReports').addEventListener('click', () => setFeedTab('ALL'));
+  document.getElementById('tabMyReports').addEventListener('click', () => setFeedTab('MINE'));
+  document.querySelectorAll('.status-pill').forEach((b) => b.addEventListener('click', () => selectStatusPill(b.getAttribute('data-status'))));
+  document.getElementById('townFilterSelect').addEventListener('change', renderFilteredView);
+  document.getElementById('sortFilterSelect').addEventListener('change', renderFilteredView);
+  document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+    document.getElementById('townFilterSelect').value = 'ALL';
+    document.getElementById('sortFilterSelect').value = 'priority';
+    selectedCategory = 'ALL'; renderCategoryPills(); selectStatusPill('ALL');
+  });
+
+  document.getElementById('recenterMapBtn').addEventListener('click', () => mainMap?.flyTo(HYD_CENTER, 13, { duration: 0.5 }));
+  document.getElementById('refreshBtn').addEventListener('click', () => { fetchReports(); fetchLeaderboard(); });
+
+  document.getElementById('openReportModalBtn').addEventListener('click', openReportModal);
+  document.getElementById('closeReportModalBtn').addEventListener('click', closeReportModal);
+  document.getElementById('retakePhotoBtn').addEventListener('click', () => {
+    compressedReportImage = null;
+    document.getElementById('photoPreviewWrap').classList.add('hidden');
+    document.getElementById('photoButtonsWrap').classList.remove('hidden');
+    document.getElementById('photoCompressHint').classList.remove('hidden');
+  });
+  const onReportFile = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      compressedReportImage = await compressImageFile(f);
+      document.getElementById('photoButtonsWrap').classList.add('hidden');
+      document.getElementById('photoCompressHint').classList.add('hidden');
+      document.getElementById('photoPreviewImg').src = compressedReportImage.dataUrl;
+      document.getElementById('photoSizeBadge').textContent = `${compressedReportImage.originalKB}KB → ${compressedReportImage.sizeKB}KB`;
+      document.getElementById('photoPreviewWrap').classList.remove('hidden');
+    } catch (err) { showToast(err.message, 'error'); }
+  };
+  document.getElementById('reportPhotoInputCamera').addEventListener('change', onReportFile);
+  document.getElementById('reportPhotoInputFile').addEventListener('change', onReportFile);
+  document.getElementById('detectGpsBtn').addEventListener('click', detectGPS);
+  document.getElementById('togglePickerMapBtn').addEventListener('click', () => {
+    initOrUpdatePickerMap(parseFloat(document.getElementById('reportLat').value) || HYD_CENTER[0], parseFloat(document.getElementById('reportLng').value) || HYD_CENTER[1]);
+  });
+  document.getElementById('reportForm').addEventListener('submit', handleReportSubmit);
+
+  document.getElementById('closeResolveModalBtn').addEventListener('click', closeResolveModal);
+  const onResolveFile = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      compressedResolveImage = await compressImageFile(f);
+      document.getElementById('resolvePreviewImg').src = compressedResolveImage.dataUrl;
+      document.getElementById('resolveSizeBadge').textContent = `${compressedResolveImage.originalKB}KB → ${compressedResolveImage.sizeKB}KB`;
+      document.getElementById('resolvePreviewWrap').classList.remove('hidden');
+      document.getElementById('submitResolveBtn').disabled = false;
+    } catch (err) { showToast(err.message, 'error'); }
+  };
+  document.getElementById('resolvePhotoInputCamera').addEventListener('change', onResolveFile);
+  document.getElementById('resolvePhotoInputFile').addEventListener('change', onResolveFile);
+  document.getElementById('resolveForm').addEventListener('submit', handleResolveSubmit);
+
+  document.getElementById('closeComplaintModalBtn').addEventListener('click', closeComplaintModal);
+  document.getElementById('copyComplaintBtn').addEventListener('click', async () => {
+    const txt = document.getElementById('complaintLetterText').value;
+    try { await navigator.clipboard.writeText(txt); showToast('Official complaint copied!', 'success'); }
+    catch { document.getElementById('complaintLetterText').select(); document.execCommand('copy'); showToast('Copied!', 'success'); }
+  });
+  document.getElementById('complaintLetterText').addEventListener('input', (e) => {
+    document.getElementById('sendComplaintWhatsAppBtn').href = `https://wa.me/?text=${encodeURIComponent(e.target.value)}`;
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAuthModal(); closeReportModal(); closeResolveModal(); closeComplaintModal(); closeHeroCardModal();
+      document.getElementById('profileDrawer').classList.add('hidden');
+    }
+  });
+});
