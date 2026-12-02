@@ -1456,21 +1456,17 @@ async function handleResolveSubmit(e) {
     const resolvedBy = currentUser ? getDisplayNameForUser() : 'Civic Volunteer';
     const resolvedAt = new Date().toISOString();
 
-    const { data: updated, error } = await supabaseClient.from('civic_reports')
-      .update({ resolved_image_url: resolvedUrl, resolved_by_name: resolvedBy, resolved_at: resolvedAt, status: 'resolved' })
-      .eq('id', activeResolveReportId).select().single();
+    const { error } = await supabaseClient.from('civic_reports')
+      .update({ resolved_image_url: resolvedUrl, resolved_by_name: resolvedBy, resolved_at: resolvedAt, status: 'pending_resolve' })
+      .eq('id', activeResolveReportId);
     if (error) throw error;
 
-    const idx = allReports.findIndex((x) => String(x.id) === String(activeResolveReportId));
-    if (idx !== -1) allReports[idx] = updated || { ...allReports[idx], resolved_image_url: resolvedUrl, resolved_by_name: resolvedBy, resolved_at: resolvedAt, status: 'resolved' };
-
-    saveFeedCache();
-    updateAllCountersAndViews();
+    sessionStorage.removeItem(FEED_CACHE_KEY);
     closeResolveModal();
-    if (currentUser) { await awardCivicPoints(25); showToast('Resolved with Before/After proof! +25 Civic Points!', 'success'); }
-    else showToast('Issue marked Resolved!', 'success');
+    if (currentUser) await awardCivicPoints(25);
+    showToast('After-photo submitted! It is now in the Founder Verification Queue before marking this issue Resolved.', 'success');
   } catch (err) {
-    showToast(`Failed to resolve: ${err.message}`, 'error');
+    showToast(`Failed to submit resolution: ${err.message}`, 'error');
   } finally {
     btn.disabled = false;
     document.getElementById('resolveSpinner').classList.add('hidden');
