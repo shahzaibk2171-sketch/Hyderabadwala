@@ -1,11 +1,8 @@
 /**
  * Vercel Serverless Function: /api/moderate
  * Server-authenticated Founder Moderation Queue for Hyderabadwala.
- *
- * Required Environment Variables:
- *   - ADMIN_SECRET
- *   - SUPABASE_URL
- *   - SUPABASE_SERVICE_ROLE_KEY
+ * Supports both new report approvals ('pending' -> 'approved')
+ * and resolution photo verification ('pending_resolve' -> 'resolved').
  */
 
 const BUCKET_NAME = 'report-photos';
@@ -73,7 +70,7 @@ module.exports = async function handler(req, res) {
 
     if (action === 'list') {
       const resp = await fetch(
-        `${supabaseUrl}/rest/v1/civic_reports?status=eq.pending&order=created_at.desc`,
+        `${supabaseUrl}/rest/v1/civic_reports?status=in.(pending,pending_resolve)&order=created_at.desc`,
         { method: 'GET', headers }
       );
       if (!resp.ok) {
@@ -87,13 +84,21 @@ module.exports = async function handler(req, res) {
     if (action === 'approve') {
       if (!id) return res.status(400).json({ error: 'Missing required field: id' });
 
+      const lookupResp = await fetch(
+        `${supabaseUrl}/rest/v1/civic_reports?id=eq.${encodeURIComponent(id)}&select=id,status`,
+        { method: 'GET', headers }
+      );
+      const rows = lookupResp.ok ? await lookupResp.json() : [];
+      const currentStatus = rows[0]?.status || 'pending';
+      const nextStatus = currentStatus === 'pending_resolve' ? 'resolved' : 'approved';
+
       const resp = await fetch(
         `${supabaseUrl}/rest/v1/civic_reports?id=eq.${encodeURIComponent(id)}`,
         {
           method: 'PATCH',
           headers: { ...headers, Prefer: 'return=representation' },
           body: JSON.stringify({
-            status: 'approved',
+            status: nextStatus,
             approved_at: new Date().toISOString()
           })
         }
@@ -111,18 +116,46 @@ module.exports = async function handler(req, res) {
     if (action === 'reject') {
       if (!id) return res.status(400).json({ error: 'Missing required field: id' });
 
-      // Fetch image URLs first so we can clean up Supabase Storage
       const lookupResp = await fetch(
-        `${supabaseUrl}/rest/v1/civic_reports?id=eq.${encodeURIComponent(id)}&select=id,image_url,resolved_image_url`,
+        `${supabaseUrl}/rest/v1/civic_reports?id=eq.${encodeURIComponent(id)}&select=id,status,image_url,resolved_image_url`,
         { method: 'GET', headers }
       );
+
+      let target = null;
       if (lookupResp.ok) {
         const rows = await lookupResp.json();
-        const target = rows[0];
-        if (target) {
-          await deleteStorageObject(supabaseUrl, serviceKey, target.image_url);
-          await deleteStorageObject(supabaseUrl, serviceKey, target.resolved_image_url);
+        target = rows[0] || null;
+      }
+
+      if (target && target.status === 'pending_resolve') {
+        // Delete fake after-photo only and revert report back to 'approved'
+        await deleteStorageObject(supabaseUrl, serviceKey, target.resolved_image_url);
+
+        const revertResp = await fetch(
+          `${supabaseUrl}/rest/v1/civic_reports?id=eq.${encodeURIComponent(id)}`,
+          {
+            method: 'PATCH',
+            headers: { ...headers, Prefer: 'return=representation' },
+            body: JSON.stringify({
+              status: 'approved',
+              resolved_image_url: null,
+              resolved_by_name: null,
+              resolved_at: null
+            })
+          }
+        );
+
+        if (!revertResp.ok) {
+          const text = await revertResp.text();
+          return res.status(502).json({ error: `Supabase revert failed: ${text}` });
         }
+
+        return res.status(200).json({ ok: true, revertedId: id });
+      }
+
+      if (target) {
+        await deleteStorageObject(supabaseUrl, serviceKey, target.image_url);
+        await deleteStorageObject(supabaseUrl, serviceKey, target.resolved_image_url);
       }
 
       const delResp = await fetch(
