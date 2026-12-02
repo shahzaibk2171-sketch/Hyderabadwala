@@ -176,7 +176,6 @@ function detectZoneFromAddress(text = '') {
 function isResolvedStatus(st) {
   return String(st || '').toLowerCase() === 'resolved';
 }
-
 function getRankInfo(points = 0) {
   if (points >= 150) return { label: 'Gold Civic Hero', badgeClass: 'bg-yellow-100 text-yellow-900 border-yellow-300', icon: '★' };
   if (points >= 50) return { label: 'Silver Guardian', badgeClass: 'bg-slate-100 text-slate-800 border-slate-300', icon: '◆' };
@@ -593,7 +592,7 @@ async function fetchReports(forceRefresh = false) {
     const { data, error } = await supabaseClient
       .from('civic_reports')
       .select('*')
-      .in('status', ['approved', 'resolved', 'Resolved'])
+      .in('status', ['approved', 'resolved', 'Resolved', 'pending_resolve'])
       .order('created_at', { ascending: false })
       .limit(PAGE_SIZE);
 
@@ -1808,7 +1807,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const lng = parseFloat(r.lng ?? r.longitude);
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return;
 
-      const resolved = r.status === 'resolved' || Boolean(r.resolved_image_url);
+      const resolved = isResolvedStatus(r.status);
       const verified = (r.confirm_count || r.confirmations || 0) >= 1;
       const pinColor = resolved ? '#059669' : (verified ? '#D97706' : '#EF4444');
       const statusLabel = resolved ? 'Resolved' : (verified ? 'Neighbour Verified' : 'Approved');
