@@ -1780,7 +1780,6 @@ window.enterLandingView = function() {
 
 // Keep landing page counters & recent reports grid synced
 setInterval(syncAllLandingData, 1200);
-
 /* === SURGICAL MAP PINS & LOCATE PIN FIX === */
 window.hydCustomMarkerLayer = null;
 window.hydMarkersById = {};
