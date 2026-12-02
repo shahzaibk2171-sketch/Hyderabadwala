@@ -1687,30 +1687,43 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await Promise.all([fetchReports(false), fetchLeaderboard()]);
 });
-/* === GLOBAL VIEW & TAB SWITCHERS (FIXES ALL NAV, HERO & GET APP BUTTONS) === */
+
+/* === 100% EXACT-ID NAVIGATION, COUNTERS & CACHE BUSTER === */
+function updateLandingCountersNow() {
+  if (typeof allReports === 'undefined' || !Array.isArray(allReports)) return;
+  const approvedCount = allReports.filter(r => r.status === 'approved' || r.status === 'resolved' || !r.status).length;
+  const resolvedCount = allReports.filter(r => r.status === 'resolved' || Boolean(r.resolved_image_url)).length;
+  const elApp = document.getElementById('landingStatApproved');
+  const elRes = document.getElementById('landingStatResolved');
+  if (elApp) elApp.textContent = approvedCount;
+  if (elRes) elRes.textContent = resolvedCount;
+}
+
 window.enterAppDashboard = function(tabName) {
   currentViewMode = 'app';
-  const landing = document.getElementById('landingView') || document.getElementById('landingSection');
-  const dashboard = document.getElementById('appDashboardView') || document.getElementById('appDashboard') || document.getElementById('dashboardSection');
-  if (landing) landing.classList.add('hidden');
-  if (dashboard) dashboard.classList.remove('hidden');
+  document.getElementById('landingView')?.classList.add('hidden');
+  document.getElementById('appDashboardView')?.classList.remove('hidden');
 
   const target = (tabName === 'map' || tabName === 'feed' || !tabName) ? 'issues' : tabName;
 
-  // Toggle tab panels (issues / stats / heroes)
-  ['issues', 'stats', 'heroes'].forEach((t) => {
-    const panel = document.getElementById(`tabPanel_${t}`) || document.getElementById(`${t}TabPanel`) || document.querySelector(`[data-panel="${t}"]`);
-    if (panel) panel.classList.toggle('hidden', t !== target);
-  });
+  document.getElementById('sectionIssues')?.classList.toggle('hidden', target !== 'issues');
+  document.getElementById('sectionStats')?.classList.toggle('hidden', target !== 'stats');
+  document.getElementById('sectionHeroes')?.classList.toggle('hidden', target !== 'heroes');
 
-  // Update active state on nav buttons
-  document.querySelectorAll('[data-nav-tab], .nav-tab-btn').forEach((btn) => {
-    const btnTab = btn.getAttribute('data-nav-tab') || btn.getAttribute('data-tab');
-    if (btnTab) {
-      const isMatch = (btnTab === target || (target === 'issues' && (btnTab === 'map' || btnTab === 'issues')));
-      btn.classList.toggle('bg-[#059669]', isMatch);
-      btn.classList.toggle('text-white', isMatch);
-    }
+  const navMap = {
+    deskNavHome: false,
+    deskNavIssues: target === 'issues',
+    deskNavStats: target === 'stats',
+    deskNavHeroes: target === 'heroes'
+  };
+  Object.entries(navMap).forEach(([id, isActive]) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.classList.toggle('bg-[#059669]', isActive);
+    btn.classList.toggle('text-white', isActive);
+    btn.classList.toggle('shadow-sm', isActive);
+    btn.classList.toggle('text-slate-600', !isActive);
+    btn.classList.toggle('hover:bg-slate-100', !isActive);
   });
 
   if (target === 'issues' && typeof renderFilteredView === 'function') renderFilteredView();
@@ -1727,15 +1740,22 @@ window.enterAppDashboard = function(tabName) {
 
 window.enterLandingView = function() {
   currentViewMode = 'landing';
-  const landing = document.getElementById('landingView') || document.getElementById('landingSection');
-  const dashboard = document.getElementById('appDashboardView') || document.getElementById('appDashboard') || document.getElementById('dashboardSection');
-  if (dashboard) dashboard.classList.add('hidden');
-  if (landing) landing.classList.remove('hidden');
+  document.getElementById('appDashboardView')?.classList.add('hidden');
+  document.getElementById('landingView')?.classList.remove('hidden');
+
+  ['deskNavHome', 'deskNavIssues', 'deskNavStats', 'deskNavHeroes'].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const isHome = id === 'deskNavHome';
+    btn.classList.toggle('bg-[#059669]', isHome);
+    btn.classList.toggle('text-white', isHome);
+    btn.classList.toggle('shadow-sm', isHome);
+    btn.classList.toggle('text-slate-600', !isHome);
+    btn.classList.toggle('hover:bg-slate-100', !isHome);
+  });
+
+  updateLandingCountersNow();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
-// Ensure Get App button always opens install modal
-document.getElementById('getAppBtn')?.addEventListener('click', (e) => {
-  e.preventDefault();
-  if (typeof openInstallAppModal === 'function') openInstallAppModal();
-});
+setInterval(updateLandingCountersNow, 1500);
