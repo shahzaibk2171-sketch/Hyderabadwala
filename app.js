@@ -509,7 +509,8 @@ function renderMapMarkers(reports = getFilteredReports()) {
       </div>
     `;
 
-    markerById[r.id] = L.marker([lat, lng], { icon: createStatusIcon(r) })
+       markerById[r.id] = L.marker([lat, lng], { icon: createStatusIcon(r) })
+      .bindTooltip(`<b>${escapeHtml(cat)}</b><br/>${escapeHtml(locationText)}`, { direction: 'top', offset: [0, -24] })
       .bindPopup(html, { maxWidth: 260 })
       .addTo(markersLayer);
   });
