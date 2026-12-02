@@ -1759,3 +1759,194 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await Promise.all([fetchReports(false), fetchLeaderboard()]);
 });
+
+/* === 100% EXACT FIX: MAP PINS + HOVER TOOLTIP + FULL-SCREEN MAP + MAIN PAGE RECENT REPORTS === */
+(function initHyderabadwalaMasterFix() {
+  let hydPinLayer = null;
+  let hydPinMapById = {};
+  let isMapFullScreen = false;
+
+  // 1. Guaranteed Map Pins + Hover Tooltip + Click Popup
+  window.renderMapMarkers = function(reportsList) {
+    if (typeof L === 'undefined') return;
+    if (typeof mainMap === 'undefined' || !mainMap) {
+      if (typeof initMainMap === 'function') {
+        try { initMainMap(); } catch (e) {}
+      }
+    }
+    if (typeof mainMap === 'undefined' || !mainMap) return;
+
+    if (!hydPinLayer) {
+      hydPinLayer = L.layerGroup().addTo(mainMap);
+    }
+    hydPinLayer.clearLayers();
+    hydPinMapById = {};
+
+    const list = Array.isArray(reportsList)
+      ? reportsList
+      : (typeof getFilteredReports === 'function' ? getFilteredReports() : []);
+
+    list.forEach((r) => {
+      const lat = parseFloat(r.lat ?? r.latitude);
+      const lng = parseFloat(r.lng ?? r.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return;
+
+      const resolved = r.status === 'resolved' || Boolean(r.resolved_image_url);
+      const verified = (r.confirm_count || r.confirmations || 0) >= 1;
+      const pinColor = resolved ? '#059669' : (verified ? '#D97706' : '#EF4444');
+      const statusLabel = resolved ? 'Resolved' : (verified ? 'Neighbour Verified' : 'Approved');
+
+      const pinHtml = `<div style="width:28px;height:28px;background:${pinColor};border:3px solid #ffffff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 4px 12px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;"><div style="width:9px;height:9px;background:#ffffff;border-radius:50%;transform:rotate(45deg);"></div></div>`;
+      const pinIcon = L.divIcon({
+        html: pinHtml,
+        className: 'hyd-custom-pin',
+        iconSize: L.point(28, 28),
+        iconAnchor: L.point(14, 28),
+        popupAnchor: L.point(0, -28)
+      });
+
+      const cat = r.category || 'Civic Issue';
+      const town = r.zone || r.town || 'Hyderabad';
+      const loc = r.address || `${town}, Hyderabad`;
+      const imgUrl = r.resolved_image_url || r.image_url || '';
+
+      const popupHtml = `
+        <div style="width:230px;font-family:'Plus Jakarta Sans',sans-serif;">
+          ${imgUrl ? `<img src="${imgUrl}" style="width:100%;height:105px;object-fit:cover;border-radius:10px;margin-bottom:8px;border:1px solid #e2e8f0;" />` : ''}
+          <div style="font-size:11px;font-weight:800;color:${pinColor};text-transform:uppercase;">${town} • ${statusLabel}</div>
+          <div style="font-size:14px;font-weight:800;color:#0f172a;margin:2px 0;">${cat}</div>
+          <div style="font-size:11px;color:#475569;margin-bottom:8px;line-height:1.35;">${loc}</div>
+          <button type="button" onclick="if(typeof scrollToReportCard==='function')scrollToReportCard('${r.id}')" style="width:100%;background:#059669;color:#ffffff;border:none;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer;">Open Details ↓</button>
+        </div>
+      `;
+
+      const marker = L.marker(L.latLng(lat, lng), { icon: pinIcon })
+        .bindTooltip(`<b>${cat}</b> (${town})<br/><span style="font-size:11px;">${loc}</span>`, { direction: 'top', offset: L.point(0, -26) })
+        .bindPopup(popupHtml, { maxWidth: 250 });
+
+      marker.addTo(hydPinLayer);
+      hydPinMapById[String(r.id)] = marker;
+    });
+  };
+
+  // 2. Fix "Locate Pin" button on every report card
+  window.focusReportOnMap = function(reportId) {
+    if (typeof enterAppDashboard === 'function') enterAppDashboard('issues');
+    setTimeout(() => {
+      if (typeof mainMap !== 'undefined' && mainMap) mainMap.invalidateSize();
+      window.renderMapMarkers();
+      const marker = hydPinMapById[String(reportId)];
+      if (marker && typeof mainMap !== 'undefined' && mainMap) {
+        mainMap.flyTo(marker.getLatLng(), 16, { duration: 0.7 });
+        marker.openPopup();
+        document.getElementById('hyderabadMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 200);
+  };
+
+  // 3. Full-Screen Map Icon Button (Shows ALL Hyderabad Pins)
+  window.toggleHyderabadFullMap = function() {
+    const mapWrap = document.getElementById('mapColumnWrapper') || document.getElementById('hyderabadMap');
+    const mapEl = document.getElementById('hyderabadMap');
+    const btn = document.getElementById('hydFullMapBtn');
+    if (!mapWrap || !mapEl) return;
+
+    isMapFullScreen = !isMapFullScreen;
+
+    if (isMapFullScreen) {
+      mapWrap.dataset.prevStyle = mapWrap.getAttribute('style') || '';
+      mapEl.dataset.prevStyle = mapEl.getAttribute('style') || '';
+      Object.assign(mapWrap.style, {
+        position: 'fixed', inset: '0', width: '100vw', height: '100vh',
+        zIndex: '9998', background: '#ffffff', padding: '0', margin: '0', borderRadius: '0'
+      });
+      Object.assign(mapEl.style, {
+        width: '100vw', height: '100vh', maxHeight: '100vh', borderRadius: '0', border: 'none'
+      });
+      document.body.style.overflow = 'hidden';
+      if (btn) { btn.innerHTML = '✕ Exit Full Screen'; btn.style.background = '#0f172a'; }
+    } else {
+      mapWrap.setAttribute('style', mapWrap.dataset.prevStyle || '');
+      mapEl.setAttribute('style', mapEl.dataset.prevStyle || '');
+      document.body.style.overflow = '';
+      if (btn) { btn.innerHTML = '⛶ Full Screen'; btn.style.background = '#059669'; }
+    }
+
+    setTimeout(() => {
+      if (typeof mainMap !== 'undefined' && mainMap) {
+        mainMap.invalidateSize();
+        window.renderMapMarkers();
+        const markers = Object.values(hydPinMapById);
+        if (markers.length > 0) {
+          const group = L.featureGroup(markers);
+          mainMap.fitBounds(group.getBounds(), { padding: L.point(50, 50), maxZoom: 14 });
+        } else {
+          mainMap.setView(L.latLng(25.3960, 68.3578), 12);
+        }
+      }
+    }, 180);
+  };
+
+  function ensureFullMapIcon() {
+    const mapEl = document.getElementById('hyderabadMap');
+    if (!mapEl || document.getElementById('hydFullMapBtn')) return;
+    if (getComputedStyle(mapEl).position === 'static') mapEl.style.position = 'relative';
+
+    const btn = document.createElement('button');
+    btn.id = 'hydFullMapBtn';
+    btn.type = 'button';
+    btn.innerHTML = '⛶ Full Screen';
+    btn.title = 'Expand map to full screen and see all Hyderabad pins';
+    Object.assign(btn.style, {
+      position: 'absolute', top: '12px', right: '12px', zIndex: '1000',
+      background: '#059669', color: '#ffffff', border: '2px solid #ffffff',
+      borderRadius: '10px', padding: '8px 12px', fontSize: '12px', fontWeight: '800',
+      fontFamily: "'Plus Jakarta Sans', sans-serif", cursor: 'pointer',
+      boxShadow: '0 4px 12px rgba(15, 23, 42, 0.25)'
+    });
+    btn.onclick = (e) => { e.stopPropagation(); window.toggleHyderabadFullMap(); };
+    mapEl.appendChild(btn);
+  }
+
+  // 4. Fix Main Page "Recent approved reports" Grid
+  window.renderLandingRecentReports = function() {
+    const grid = document.getElementById('landingRecentGrid');
+    if (!grid) return;
+    const list = (typeof getFilteredReports === 'function') ? getFilteredReports() : [];
+    const recent = list.slice(0, 6);
+    if (recent.length === 0) return;
+
+    grid.innerHTML = recent.map((r) => {
+      const imgUrl = r.resolved_image_url || r.image_url || '';
+      const cat = r.category || 'Civic Issue';
+      const town = r.zone || r.town || 'Hyderabad';
+      const loc = r.address || `${town}, Hyderabad`;
+      const isRes = r.status === 'resolved' || Boolean(r.resolved_image_url);
+      return `
+        <div onclick="focusReportOnMap('${r.id}')" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,0.04);">
+          ${imgUrl ? `<img src="${imgUrl}" alt="${cat}" style="width:100%;height:170px;object-fit:cover;display:block;" />` : ''}
+          <div style="padding:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:11px;font-weight:800;color:#059669;background:#ecfdf5;padding:3px 8px;border-radius:999px;">${cat}</span>
+              <span style="font-size:11px;font-weight:700;color:${isRes ? '#059669' : '#d97706'};">${isRes ? '✓ Resolved' : '● Approved'}</span>
+            </div>
+            <div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:4px;">${town}</div>
+            <div style="font-size:12px;color:#64748b;line-height:1.4;">${loc}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  setInterval(() => {
+    ensureFullMapIcon();
+    if (typeof mainMap !== 'undefined' && mainMap && (!hydPinLayer || Object.keys(hydPinMapById).length === 0)) {
+      window.renderMapMarkers();
+    }
+    window.renderLandingRecentReports();
+  }, 1500);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isMapFullScreen) window.toggleHyderabadFullMap();
+  });
+})();
