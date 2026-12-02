@@ -339,16 +339,38 @@ async function loadOrCreateCitizenProfile(user) {
 async function awardCivicPoints(amount) {
   if (!currentUser) return;
   try {
-    const { data: fresh } = await supabaseClient.from('citizen_profiles').select('points, full_name, home_zone').eq('id', currentUser.id).maybeSingle();
-    const nextPoints = (fresh?.points ?? currentProfile?.points ?? 0) + amount;
-    const { data: updated, error } = await supabaseClient.from('citizen_profiles').upsert({
-      id: currentUser.id,
-      full_name: fresh?.full_name || getDisplayNameForUser(),
-      home_zone: fresh?.home_zone || currentProfile?.home_zone || 'Qasimabad',
-      points: nextPoints
-    }, { onConflict: 'id' }).select().single();
-    if (!error) { currentProfile = updated || { ...(currentProfile || {}), points: nextPoints }; updateAuthUI(); fetchLeaderboard(); }
-  } catch (_) {}
+    const { data: fresh } = await supabaseClient
+      .from('citizen_profiles')
+      .select('points, full_name, home_zone')
+      .eq('id', currentUser.id)
+      .maybeSingle();
+
+    const basePoints = Number(fresh?.points ?? currentProfile?.points ?? 0);
+    const nextPoints = basePoints + Number(amount || 0);
+    const nameToSave = fresh?.full_name || getDisplayNameForUser();
+    const zoneToSave = normalizeTown(fresh?.home_zone || currentProfile?.home_zone || 'Qasimabad');
+
+    const { data: updated, error } = await supabaseClient
+      .from('citizen_profiles')
+      .upsert(
+        { id: currentUser.id, full_name: nameToSave, home_zone: zoneToSave, points: nextPoints },
+        { onConflict: 'id' }
+      )
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Points upsert error:', error);
+      showToast(`Points sync issue: ${error.message}`, 'warning');
+      return;
+    }
+
+    currentProfile = updated || { id: currentUser.id, full_name: nameToSave, home_zone: zoneToSave, points: nextPoints };
+    updateAuthUI();
+    await fetchLeaderboard();
+  } catch (err) {
+    console.error('awardCivicPoints failed:', err);
+  }
 }
 
 function updateAuthUI() {
@@ -907,7 +929,7 @@ function renderFeed(reports) {
               <span class="px-1.5 py-0.5 rounded bg-white border border-amber-200 font-mono">${count}</span>
             </button>
             ${!resolved ? `<button type="button" onclick="openResolveModal('${escapeHtml(r.id)}')" class="btn-elevate px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#059669] border border-emerald-200 text-xs font-bold cursor-pointer">${escapeHtml(t('markResolvedBtn'))}</button>` : ''}
-            <button type="button" onclick="openOfficialComplaintModal('${escapeHtml(r.id)}')" class="btn-elevate px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold cursor-pointer">${escapeHtml(t('officialComplaintBtn'))}</button>
+            ${!resolved ? `<button type="button" onclick="openOfficialComplaintModal('${escapeHtml(r.id)}')" class="btn-elevate px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold cursor-pointer">${escapeHtml(t('officialComplaintBtn'))}</button>` : ''}
             <a href="https://wa.me/?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener noreferrer" class="btn-elevate ml-auto px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold">WhatsApp</a>
           </div>
         </div>
@@ -1163,7 +1185,6 @@ function renderHeroesLeaderboard() {
         </div>
         <div class="flex items-center gap-3 shrink-0">
           <span class="font-mono text-sm font-extrabold text-[#059669]">${pts} pts</span>
-          <button type="button" onclick="openHeroCardModal({ userId: '${escapeHtml(h.id || '')}', name: '${escapeHtml(name)}', points: ${pts}, town: '${escapeHtml(town)}' })" class="btn-elevate px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#059669] text-[11px] font-bold cursor-pointer">Share Hero Card</button>
         </div>
       </div>
     `;
