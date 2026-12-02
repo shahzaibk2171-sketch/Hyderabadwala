@@ -1406,8 +1406,7 @@ async function handleReportSubmit(e) {
     if (insErr) throw insErr;
 
     localStorage.setItem(SUBMIT_COOLDOWN_KEY, String(Date.now()));
-    if (currentUser) await awardCivicPoints(10);
-
+    
     showToast(
       'Submitted! Your report passed AI screening and is now in the Founder Verification Queue before going live on the Hyderabad map.',
       'success'
@@ -1467,7 +1466,7 @@ async function handleResolveSubmit(e) {
     saveFeedCache();
     updateAllCountersAndViews();
     closeResolveModal();
-    if (currentUser) await awardCivicPoints(25);
+    
     showToast('After-photo submitted! It is now in the Founder Verification Queue before marking this issue Resolved.', 'success');
   } catch (err) {
     showToast(`Failed to submit resolution: ${err.message}`, 'error');
