@@ -1517,40 +1517,56 @@ async function loadAdminPendingQueue() {
 }
 
 function renderAdminQueue() {
-  document.getElementById('adminPendingCount').textContent = `${pendingAdminReports.length} pending report(s)`;
+  document.getElementById('adminPendingCount').textContent = `${pendingAdminReports.length} pending item(s)`;
   const listEl = document.getElementById('adminPendingList');
   if (!pendingAdminReports.length) {
     listEl.innerHTML = '<div class="p-8 text-center text-sm text-slate-500 border border-dashed border-[#E2E8F0] rounded-2xl">Moderation queue is empty. All submissions reviewed!</div>';
     return;
   }
 
-  listEl.innerHTML = pendingAdminReports.map((r) => `
-    <div id="admin-item-${escapeHtml(r.id)}" class="border border-[#E2E8F0] rounded-2xl p-4 bg-[#FAFAF9] grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
-      <div class="sm:col-span-5">
-        ${r.image_url ? `<a href="${escapeHtml(r.image_url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(r.image_url)}" alt="Pending Evidence" class="w-full h-48 object-cover rounded-xl border border-[#E2E8F0]" /></a>` : ''}
+  listEl.innerHTML = pendingAdminReports.map((r) => {
+    const isResReview = String(r.status || '').toLowerCase() === 'pending_resolve';
+    return `
+      <div id="admin-item-${escapeHtml(r.id)}" class="border border-[#E2E8F0] rounded-2xl p-4 bg-[#FAFAF9] grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+        <div class="sm:col-span-5 space-y-2">
+          ${isResReview ? `
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <span class="text-[10px] font-bold text-slate-600 block mb-1">BEFORE PHOTO</span>
+                <a href="${escapeHtml(r.image_url || '')}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(r.image_url || '')}" alt="Before" class="w-full h-40 object-cover rounded-xl border border-[#E2E8F0]" /></a>
+              </div>
+              <div>
+                <span class="text-[10px] font-bold text-[#059669] block mb-1">RESOLVED AFTER-PHOTO</span>
+                <a href="${escapeHtml(r.resolved_image_url || '')}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(r.resolved_image_url || '')}" alt="Resolved After" class="w-full h-40 object-cover rounded-xl border-2 border-[#059669]" /></a>
+              </div>
+            </div>
+          ` : (r.image_url ? `<a href="${escapeHtml(r.image_url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(r.image_url)}" alt="Pending Evidence" class="w-full h-48 object-cover rounded-xl border border-[#E2E8F0]" /></a>` : '')}
+        </div>
+        <div class="sm:col-span-7 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg ${isResReview ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-[#059669] border-emerald-200'} border text-xs font-bold">
+              ${isResReview ? '✓ RESOLUTION PROOF REVIEW' : '● NEW REPORT'} • ${escapeHtml(normalizeTown(r.zone))}
+            </span>
+            <span class="font-mono text-[11px] text-slate-500">${escapeHtml(formatRelativeTime(r.created_at))}</span>
+          </div>
+          <p class="text-xs text-slate-600">${isResReview ? `Resolved by: <strong class="text-[#059669]">${escapeHtml(r.resolved_by_name || 'Civic Volunteer')}</strong>` : `Reporter: <strong class="text-[#0F172A]">${escapeHtml(r.reporter_name || 'Guest Citizen')}</strong>`}</p>
+          <p class="text-xs font-mono text-slate-600">GPS: ${escapeHtml(r.lat ?? r.latitude)}, ${escapeHtml(r.lng ?? r.longitude)} • ${escapeHtml(r.address || '')}</p>
+          <div class="rounded-xl bg-white border border-[#E2E8F0] p-2.5 text-xs">
+            <span class="font-mono font-bold text-[#059669] block mb-0.5">${isResReview ? 'Original Issue Summary:' : 'AI Verdict:'}</span>
+            <span class="text-slate-700">${escapeHtml(isResReview ? (r.summary || r.address || '') : (r.ai_verdict || r.summary || 'No AI verdict saved'))}</span>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="moderatePendingItem('${escapeHtml(r.id)}', 'approve')" class="px-4 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+              ${isResReview ? 'Approve Resolution & Publish' : 'Approve & Publish to Map'}
+            </button>
+            <button type="button" onclick="moderatePendingItem('${escapeHtml(r.id)}', 'reject')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
+              ${isResReview ? 'Reject Fake After-Photo' : 'Reject / Delete Fake'}
+            </button>
+          </div>
+        </div>
       </div>
-      <div class="sm:col-span-7 space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-[#059669] border border-emerald-200 text-xs font-bold">${escapeHtml(normalizeTown(r.zone))} • ${escapeHtml(mapAiCategoryToMunicipal(r.category, r.category))}</span>
-          <span class="font-mono text-[11px] text-slate-500">${escapeHtml(formatRelativeTime(r.created_at))}</span>
-        </div>
-        <p class="text-xs text-slate-600">Reporter: <strong class="text-[#0F172A]">${escapeHtml(r.reporter_name || 'Guest Citizen')}</strong></p>
-        <p class="text-xs font-mono text-slate-600">GPS: ${escapeHtml(r.lat ?? r.latitude)}, ${escapeHtml(r.lng ?? r.longitude)} • ${escapeHtml(r.address || '')}</p>
-        <div class="rounded-xl bg-white border border-[#E2E8F0] p-2.5 text-xs">
-          <span class="font-mono font-bold text-[#059669] block mb-0.5">AI Verdict:</span>
-          <span class="text-slate-700">${escapeHtml(r.ai_verdict || r.summary || 'No AI verdict saved')}</span>
-        </div>
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button type="button" onclick="moderatePendingItem('${escapeHtml(r.id)}', 'approve')" class="px-4 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
-            Approve &amp; Publish to Map
-          </button>
-          <button type="button" onclick="moderatePendingItem('${escapeHtml(r.id)}', 'reject')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-            Reject / Delete Fake
-          </button>
-        </div>
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 async function moderatePendingItem(id, action) {
