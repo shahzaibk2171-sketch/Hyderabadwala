@@ -176,6 +176,7 @@ function detectZoneFromAddress(text = '') {
 function isResolvedStatus(st) {
   return String(st || '').toLowerCase() === 'resolved';
 }
+
 function getRankInfo(points = 0) {
   if (points >= 150) return { label: 'Gold Civic Hero', badgeClass: 'bg-yellow-100 text-yellow-900 border-yellow-300', icon: '★' };
   if (points >= 50) return { label: 'Silver Guardian', badgeClass: 'bg-slate-100 text-slate-800 border-slate-300', icon: '◆' };
@@ -592,7 +593,7 @@ async function fetchReports(forceRefresh = false) {
     const { data, error } = await supabaseClient
       .from('civic_reports')
       .select('*')
-      .in('status', ['approved', 'resolved', 'Resolved', 'pending_resolve'])
+      .in('status', ['approved', 'resolved', 'Resolved'])
       .order('created_at', { ascending: false })
       .limit(PAGE_SIZE);
 
@@ -1455,17 +1456,21 @@ async function handleResolveSubmit(e) {
     const resolvedBy = currentUser ? getDisplayNameForUser() : 'Civic Volunteer';
     const resolvedAt = new Date().toISOString();
 
-    const { error } = await supabaseClient.from('civic_reports')
-      .update({ resolved_image_url: resolvedUrl, resolved_by_name: resolvedBy, resolved_at: resolvedAt, status: 'pending_resolve' })
-      .eq('id', activeResolveReportId);
+    const { data: updated, error } = await supabaseClient.from('civic_reports')
+      .update({ resolved_image_url: resolvedUrl, resolved_by_name: resolvedBy, resolved_at: resolvedAt, status: 'resolved' })
+      .eq('id', activeResolveReportId).select().single();
     if (error) throw error;
 
-    sessionStorage.removeItem(FEED_CACHE_KEY);
+    const idx = allReports.findIndex((x) => String(x.id) === String(activeResolveReportId));
+    if (idx !== -1) allReports[idx] = updated || { ...allReports[idx], resolved_image_url: resolvedUrl, resolved_by_name: resolvedBy, resolved_at: resolvedAt, status: 'resolved' };
+
+    saveFeedCache();
+    updateAllCountersAndViews();
     closeResolveModal();
-    if (currentUser) await awardCivicPoints(25);
-    showToast('After-photo submitted! It is now in the Founder Verification Queue before marking this issue Resolved.', 'success');
+    if (currentUser) { await awardCivicPoints(25); showToast('Resolved with Before/After proof! +25 Civic Points!', 'success'); }
+    else showToast('Issue marked Resolved!', 'success');
   } catch (err) {
-    showToast(`Failed to submit resolution: ${err.message}`, 'error');
+    showToast(`Failed to resolve: ${err.message}`, 'error');
   } finally {
     btn.disabled = false;
     document.getElementById('resolveSpinner').classList.add('hidden');
@@ -1807,7 +1812,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const lng = parseFloat(r.lng ?? r.longitude);
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return;
 
-      const resolved = isResolvedStatus(r.status);
+      const resolved = r.status === 'resolved' || Boolean(r.resolved_image_url);
       const verified = (r.confirm_count || r.confirmations || 0) >= 1;
       const pinColor = resolved ? '#059669' : (verified ? '#D97706' : '#EF4444');
       const statusLabel = resolved ? 'Resolved' : (verified ? 'Neighbour Verified' : 'Approved');
