@@ -2,7 +2,6 @@ const SUPABASE_URL = 'https://qhezsqaopvuiidqbhrbt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_1AIp_EuB4RBRC2IMWGu0xg_GbgssANS';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// Dual-Mode Detection: Installed APK / PWA Standalone vs Browser Website
 const isAppMode = window.matchMedia('(display-mode: standalone)').matches ||
   new URLSearchParams(window.location.search).get('app') === '1';
 
@@ -14,7 +13,6 @@ const SUBMIT_COOLDOWN_KEY = 'hyderabadwala_last_submit_ts';
 const SUBMIT_COOLDOWN_MS = 30 * 1000;
 const MAX_UPLOAD_BYTES = 80 * 1024;
 
-// Strictly NO HESCO / Electricity / Sewerage / Water
 const MUNICIPAL_CATEGORIES = [
   'Garbage & Illegal Dumping',
   'Broken Road / Pothole',
@@ -51,6 +49,7 @@ let authModalMode = 'login';
 let compressedReportImage = null;
 let compressedResolveImage = null;
 let activeResolveReportId = null;
+let resolvedPhotoModes = {}; // { [reportId]: 'split' | 'before' | 'after' }
 
 let currentHeroCardDataUrl = '';
 let currentHeroCardFile = null;
@@ -77,7 +76,7 @@ const I18N = {
     confirmBtn: 'Confirm Issue (+5 Pts)',
     confirmedDone: 'Neighbour Verified',
     markResolvedBtn: 'Mark Resolved (+25 Pts)',
-    officialComplaintBtn: 'Generate Official Complaint',
+    officialComplaintBtn: 'Official Complaint',
     beforeLabel: 'BEFORE',
     afterLabel: 'AFTER • RESOLVED',
     focusMap: 'Locate Pin',
@@ -97,7 +96,7 @@ const I18N = {
     confirmBtn: 'Confirm Issue (+5 Pts)',
     confirmedDone: 'Tasdeeq Shuda',
     markResolvedBtn: 'Hal Mark Karein (+25 Pts)',
-    officialComplaintBtn: 'Generate Official Complaint',
+    officialComplaintBtn: 'Official Complaint',
     beforeLabel: 'PEHLE (BEFORE)',
     afterLabel: 'BAAD (HAL SHUDA)',
     focusMap: 'Naqshay Par Dekhein',
@@ -205,6 +204,7 @@ function enterLandingView() {
   document.getElementById('landingView')?.classList.remove('hidden');
   document.getElementById('appDashboardView')?.classList.add('hidden');
   updateTopNavHighlight('home');
+  syncAllLandingData();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -231,11 +231,11 @@ function switchAppTab(sec) {
 
   if (sec === 'issues') {
     initMainMap();
-    requestAnimationFrame(() => mainMap?.invalidateSize());
+    renderFilteredView();
     setTimeout(() => {
       mainMap?.invalidateSize();
-      renderFilteredView();
-    }, 100);
+      renderMapMarkers(getFilteredReports());
+    }, 150);
   } else if (sec === 'stats') {
     renderCityStatsDashboard();
   } else if (sec === 'heroes') {
@@ -262,8 +262,7 @@ function updateMobileNavHighlight(sec) {
     el?.classList.remove('text-[#059669]');
     el?.classList.add('text-slate-500');
   });
-  const targetId = map[sec] || 'mobNavFeed';
-  const targetEl = document.getElementById(targetId);
+  const targetEl = document.getElementById(map[sec] || 'mobNavFeed');
   targetEl?.classList.remove('text-slate-500');
   targetEl?.classList.add('text-[#059669]');
 }
@@ -280,7 +279,10 @@ function mobileNavAction(target) {
     });
     document.getElementById('mobNavMap')?.classList.remove('text-slate-500');
     document.getElementById('mobNavMap')?.classList.add('text-[#059669]');
-    setTimeout(() => { mainMap?.invalidateSize(); document.getElementById('mapColumnWrapper')?.scrollIntoView({ behavior: 'smooth' }); }, 140);
+    setTimeout(() => {
+      mainMap?.invalidateSize();
+      document.getElementById('mapColumnWrapper')?.scrollIntoView({ behavior: 'smooth' });
+    }, 150);
   } else if (target === 'stats') {
     enterAppDashboard('stats');
   } else if (target === 'heroes') {
@@ -438,62 +440,104 @@ async function handleEmailAuthSubmit(e) {
   }
 }
 
-/* Map (Pure OpenStreetMap Tiles, Static Pins) */
+/* Map Pins, OpenStreetMap Tiles & Locate Pin */
 function initMainMap() {
-  if (mainMap || typeof L === 'undefined') return;
+  if (typeof L === 'undefined') return;
   const el = document.getElementById('hyderabadMap');
   if (!el) return;
-  mainMap = L.map('hyderabadMap', { center: HYD_CENTER, zoom: 13 });
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(mainMap);
-  markersLayer = L.layerGroup().addTo(mainMap);
+
+  if (!mainMap) {
+    mainMap = L.map('hyderabadMap', { center: HYD_CENTER, zoom: 13 });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(mainMap);
+    markersLayer = L.layerGroup().addTo(mainMap);
+  }
+
+  renderMapMarkers(getFilteredReports());
+  setTimeout(() => mainMap?.invalidateSize(), 150);
 }
 
 function createStatusIcon(r) {
-  const hex = isResolvedStatus(r.status) ? '#059669' : ((r.confirm_count || 0) >= 3 ? '#d97706' : '#e11d48');
+  const hex = isResolvedStatus(r.status)
+    ? '#059669'
+    : ((r.confirm_count || 0) >= 3 ? '#F59E0B' : '#EF4444');
+
   return L.divIcon({
     className: 'civic-pin-wrapper',
-    html: `<svg width="28" height="28" viewBox="0 0 24 24" fill="${hex}" stroke="#ffffff" stroke-width="2"><path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"></path><circle cx="12" cy="11" r="2.3" fill="#ffffff" stroke="none"></circle></svg>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 27],
-    popupAnchor: [0, -25]
+    html: `<svg width="32" height="32" viewBox="0 0 24 24" fill="${hex}" stroke="#ffffff" stroke-width="2"><path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"></path><circle cx="12" cy="11" r="2.4" fill="#ffffff" stroke="none"></circle></svg>`,
+    iconSize: [32, 32],
+    iconAnchor: [16, 31],
+    popupAnchor: [0, -28]
   });
 }
 
-function renderMapMarkers(reports) {
+function renderMapMarkers(reports = getFilteredReports()) {
   if (!markersLayer || typeof L === 'undefined') return;
   markersLayer.clearLayers();
   markerById = {};
+
   reports.forEach((r) => {
-    const lat = parseFloat(r.latitude), lng = parseFloat(r.longitude);
-    if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+    const lat = parseFloat(r.lat ?? r.latitude);
+    const lng = parseFloat(r.lng ?? r.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
     const cat = mapAiCategoryToMunicipal(r.category, r.category);
     const town = normalizeTown(r.zone);
     const imgUrl = r.image_url || r.before_image_url || '';
+    const locationText = r.address || `${town}, Hyderabad`;
+    const statusText = isResolvedStatus(r.status)
+      ? I18N[currentLang].statusLabels.resolved
+      : ((r.confirm_count || 0) >= 3 ? 'Neighbour Verified' : I18N[currentLang].statusLabels.approved);
     const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+
     const html = `
-      <div style="width:224px;font-family:'Plus Jakarta Sans',sans-serif;">
-        ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="Issue" style="width:100%;height:105px;object-fit:cover;border-radius:10px;margin-bottom:6px;" />` : ''}
-        <div style="font-size:11px;font-weight:700;color:#059669;">${escapeHtml(town)} • ${escapeHtml(I18N[currentLang].statusLabels[r.status] || r.status)}</div>
-        <div style="font-size:13px;font-weight:800;color:#0f172a;margin:2px 0 4px;">${escapeHtml(cat)}</div>
-        <div style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#64748b;margin-bottom:8px;">${lat.toFixed(5)}, ${lng.toFixed(5)}</div>
+      <div style="width:236px;font-family:'Plus Jakarta Sans',sans-serif;">
+        ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cat)}" style="width:100%;height:110px;object-fit:cover;border-radius:10px;margin-bottom:8px;border:1px solid #e2e8f0;" />` : ''}
+        <div style="font-size:11px;font-weight:700;color:#059669;margin-bottom:2px;">${escapeHtml(town)} • ${escapeHtml(statusText)}</div>
+        <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:4px;">${escapeHtml(cat)}</div>
+        <div style="font-size:11px;color:#475569;margin-bottom:4px;line-height:1.35;">${escapeHtml(locationText)}</div>
+        <div style="font-size:10px;font-family:'JetBrains Mono',monospace;color:#64748b;margin-bottom:8px;">${lat.toFixed(5)}, ${lng.toFixed(5)}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-          <a href="${escapeHtml(dirUrl)}" target="_blank" rel="noopener noreferrer" style="text-align:center;background:#ecfdf5;color:#059669;border:1px solid #a7f3d0;border-radius:8px;padding:6px;font-size:11px;font-weight:700;text-decoration:none;">Directions</a>
-          <button type="button" onclick="scrollToReportCard('${escapeHtml(r.id)}')" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:6px;font-size:11px;font-weight:700;cursor:pointer;">Inspect</button>
+          <button type="button" onclick="scrollToReportCard('${escapeHtml(r.id)}')" style="background:#059669;color:#ffffff;border:none;border-radius:8px;padding:7px 8px;font-size:11px;font-weight:800;cursor:pointer;">Open Details</button>
+          <a href="${escapeHtml(dirUrl)}" target="_blank" rel="noopener noreferrer" style="text-align:center;background:#ecfdf5;color:#059669;border:1px solid #a7f3d0;border-radius:8px;padding:7px 8px;font-size:11px;font-weight:700;text-decoration:none;">Directions</a>
         </div>
       </div>
     `;
-    markerById[r.id] = L.marker([lat, lng], { icon: createStatusIcon(r) }).bindPopup(html, { maxWidth: 250 }).addTo(markersLayer);
+
+    markerById[r.id] = L.marker([lat, lng], { icon: createStatusIcon(r) })
+      .bindPopup(html, { maxWidth: 260 })
+      .addTo(markersLayer);
   });
 }
 
-function focusReportOnMap(id, lat, lng) {
-  if (Number.isNaN(lat) || Number.isNaN(lng)) return;
-  enterAppDashboard('issues');
+function focusReportOnMap(reportId) {
+  const report = allReports.find((r) => String(r.id) === String(reportId));
+  if (!report) return;
+
+  const lat = parseFloat(report.lat ?? report.latitude);
+  const lng = parseFloat(report.lng ?? report.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    showToast('GPS coordinates unavailable for this report.', 'warning');
+    return;
+  }
+
+  if (currentViewMode !== 'app' || currentSection !== 'issues') {
+    enterAppDashboard('issues');
+  }
+
   setTimeout(() => {
+    initMainMap();
     mainMap?.invalidateSize();
-    mainMap?.flyTo([lat, lng], 16, { duration: 0.5 });
-    setTimeout(() => markerById[id]?.openPopup(), 350);
-    if (window.innerWidth < 1024) document.getElementById('hyderabadMap')?.scrollIntoView({ behavior: 'smooth' });
+    mainMap?.flyTo([lat, lng], 16, { duration: 0.6 });
+    setTimeout(() => {
+      const marker = markerById[report.id];
+      if (marker) marker.openPopup();
+    }, 380);
+    if (window.innerWidth < 1024) {
+      document.getElementById('mapColumnWrapper')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   }, 150);
 }
 
@@ -582,6 +626,16 @@ async function fetchLeaderboard() {
   updateAllCountersAndViews();
 }
 
+function syncAllLandingData() {
+  const approvedCount = allReports.filter((r) => String(r.status).toLowerCase() === 'approved').length;
+  const resolvedCount = allReports.filter((r) => isResolvedStatus(r.status)).length;
+  const la = document.getElementById('landingStatApproved');
+  const lr = document.getElementById('landingStatResolved');
+  if (la) la.textContent = approvedCount + resolvedCount;
+  if (lr) lr.textContent = resolvedCount;
+  renderLandingRecentReports();
+}
+
 function updateAllCountersAndViews() {
   const approvedCount = allReports.filter((r) => String(r.status).toLowerCase() === 'approved').length;
   const resolvedCount = allReports.filter((r) => isResolvedStatus(r.status)).length;
@@ -593,11 +647,6 @@ function updateAllCountersAndViews() {
   });
   leaderboardProfiles.forEach((p) => { if (p.id) heroes.add(String(p.id)); });
 
-  const la = document.getElementById('landingStatApproved');
-  const lr = document.getElementById('landingStatResolved');
-  if (la) la.textContent = approvedCount + resolvedCount;
-  if (lr) lr.textContent = resolvedCount;
-
   const ht = document.getElementById('heroStatTotal');
   const hv = document.getElementById('heroStatVerified');
   const hr = document.getElementById('heroStatResolved');
@@ -607,7 +656,7 @@ function updateAllCountersAndViews() {
   if (hr) hr.textContent = resolvedCount;
   if (hh) hh.textContent = Math.max(heroes.size, leaderboardProfiles.length);
 
-  renderLandingRecentReports();
+  syncAllLandingData();
   if (currentViewMode === 'app') {
     if (currentSection === 'issues') renderFilteredView();
     if (currentSection === 'stats') renderCityStatsDashboard();
@@ -620,7 +669,7 @@ function renderLandingCategories() {
   const el = document.getElementById('landingCategoriesGrid');
   if (!el) return;
   el.innerHTML = MUNICIPAL_CATEGORIES.map((cat) => `
-    <button type="button" onclick="enterAppDashboard('issues', '${escapeHtml(cat)}')" class="civic-card p-4 text-left hover:border-[#059669] transition-colors cursor-pointer">
+    <button type="button" onclick="enterAppDashboard('issues', '${escapeHtml(cat)}')" class="civic-card p-4 text-left cursor-pointer">
       <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#059669] mb-2"></span>
       <p class="font-bold text-sm text-[#0F172A]">${escapeHtml(cat)}</p>
       <p class="text-[11px] text-slate-500 mt-1">View on map →</p>
@@ -640,10 +689,10 @@ function renderLandingRecentReports() {
     const cat = mapAiCategoryToMunicipal(r.category, r.category);
     const town = normalizeTown(r.zone);
     const imgUrl = r.image_url || '';
-    const lat = parseFloat(r.latitude), lng = parseFloat(r.longitude);
+    const lat = parseFloat(r.lat ?? r.latitude), lng = parseFloat(r.lng ?? r.longitude);
     return `
       <article class="civic-card overflow-hidden flex flex-col">
-        ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cat)}" loading="lazy" class="w-full h-44 object-cover border-b border-[#E2E8F0]" />` : ''}
+        ${imgUrl ? `<div class="aspect-[16/10] w-full bg-slate-100 border-b border-[#E2E8F0] overflow-hidden"><img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cat)}" loading="lazy" class="w-full h-full object-cover" /></div>` : ''}
         <div class="p-4 flex-1 flex flex-col justify-between space-y-2.5">
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
@@ -655,7 +704,7 @@ function renderLandingRecentReports() {
           </div>
           <div class="pt-2 border-t border-[#E2E8F0] flex items-center justify-between text-[11px]">
             <span class="text-slate-500 truncate">${escapeHtml(r.address || town)}</span>
-            ${!Number.isNaN(lat) ? `<button type="button" onclick="focusReportOnMap('${escapeHtml(r.id)}', ${lat}, ${lng})" class="text-[#059669] font-bold shrink-0 cursor-pointer">Map →</button>` : ''}
+            ${Number.isFinite(lat) && Number.isFinite(lng) ? `<button type="button" onclick="focusReportOnMap('${escapeHtml(r.id)}')" class="text-[#059669] font-bold shrink-0 cursor-pointer">Locate Pin →</button>` : ''}
           </div>
         </div>
       </article>
@@ -740,6 +789,11 @@ function getFilteredReports() {
   return list;
 }
 
+function toggleResolvedPhotoView(reportId, mode) {
+  resolvedPhotoModes[reportId] = mode;
+  renderFilteredView();
+}
+
 function renderFilteredView() {
   updateMyReportsCounters();
   const filtered = getFilteredReports();
@@ -776,34 +830,52 @@ function renderFeed(reports) {
     const beforeUrl = r.image_url || r.before_image_url || '';
     const afterUrl = r.resolved_image_url || r.after_image_url || '';
     const showBeforeAfter = resolved && Boolean(afterUrl);
+    const viewMode = resolvedPhotoModes[r.id] || 'split';
     const hasConfirmed = confirmedIds.includes(r.id);
     const count = r.confirm_count || 0;
     const isNeighbourVerified = count >= 3;
-    const lat = parseFloat(r.latitude), lng = parseFloat(r.longitude);
-    const hasCoords = !Number.isNaN(lat) && !Number.isNaN(lng);
+    const lat = parseFloat(r.lat ?? r.latitude), lng = parseFloat(r.lng ?? r.longitude);
+    const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
     const statusBadgeText = resolved ? I18N[currentLang].statusLabels.resolved : (isNeighbourVerified ? 'Neighbour Verified' : I18N[currentLang].statusLabels.approved);
     const statusCls = resolved ? 'bg-emerald-50 text-[#059669] border-emerald-200' : (isNeighbourVerified ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200');
     const waText = `*Hyderabadwala Civic Alert*\n*Category:* ${cat}\n*Town:* ${town}\n*Status:* ${statusBadgeText} (${count} confirmations)\n*Address:* ${r.address || town}\n${window.location.origin}`;
 
+    let mediaHtml = '';
+    if (showBeforeAfter) {
+      mediaHtml = `
+        <div class="p-3 bg-[#FAFAF9] border-b border-[#E2E8F0] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-[#059669]">✓ Before / After Comparison</span>
+            <div class="inline-flex items-center gap-1 bg-white border border-[#E2E8F0] rounded-lg p-0.5 text-[10px] font-bold">
+              <button type="button" onclick="toggleResolvedPhotoView('${escapeHtml(r.id)}', 'split')" class="px-2 py-1 rounded-md cursor-pointer ${viewMode === 'split' ? 'bg-[#059669] text-white' : 'text-slate-600'}">Side-by-Side</button>
+              <button type="button" onclick="toggleResolvedPhotoView('${escapeHtml(r.id)}', 'before')" class="px-2 py-1 rounded-md cursor-pointer ${viewMode === 'before' ? 'bg-slate-900 text-white' : 'text-slate-600'}">Before</button>
+              <button type="button" onclick="toggleResolvedPhotoView('${escapeHtml(r.id)}', 'after')" class="px-2 py-1 rounded-md cursor-pointer ${viewMode === 'after' ? 'bg-[#059669] text-white' : 'text-slate-600'}">After</button>
+            </div>
+          </div>
+          ${viewMode === 'split' ? `
+            <div class="grid grid-cols-2 gap-2">
+              <div class="relative aspect-[4/3] rounded-xl overflow-hidden border border-rose-200 bg-slate-100"><img src="${escapeHtml(beforeUrl)}" alt="Before" loading="lazy" class="w-full h-full object-cover" /><span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">${escapeHtml(t('beforeLabel'))}</span></div>
+              <div class="relative aspect-[4/3] rounded-xl overflow-hidden border border-emerald-300 bg-slate-100"><img src="${escapeHtml(afterUrl)}" alt="After" loading="lazy" class="w-full h-full object-cover" /><span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#059669] text-white font-mono text-[10px] font-bold">${escapeHtml(t('afterLabel'))}</span></div>
+            </div>
+          ` : viewMode === 'before' ? `
+            <div class="relative aspect-[16/10] rounded-xl overflow-hidden border border-rose-200 bg-slate-100"><img src="${escapeHtml(beforeUrl)}" alt="Before" loading="lazy" class="w-full h-full object-cover" /><span class="absolute top-2 left-2 px-2.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">${escapeHtml(t('beforeLabel'))}</span></div>
+          ` : `
+            <div class="relative aspect-[16/10] rounded-xl overflow-hidden border border-emerald-300 bg-slate-100"><img src="${escapeHtml(afterUrl)}" alt="After" loading="lazy" class="w-full h-full object-cover" /><span class="absolute top-2 left-2 px-2.5 py-0.5 rounded bg-[#059669] text-white font-mono text-[10px] font-bold">${escapeHtml(t('afterLabel'))}</span></div>
+          `}
+        </div>
+      `;
+    } else if (beforeUrl) {
+      mediaHtml = `
+        <div class="relative aspect-[16/10] w-full bg-slate-100 border-b border-[#E2E8F0] overflow-hidden">
+          <img src="${escapeHtml(beforeUrl)}" alt="${escapeHtml(cat)}" loading="lazy" class="w-full h-full object-cover" />
+          ${isNeighbourVerified && !resolved ? `<span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold">⚡ High Priority • ${count} Neighbours</span>` : ''}
+        </div>
+      `;
+    }
+
     return `
       <article id="report-card-${escapeHtml(r.id)}" class="civic-card overflow-hidden">
-        ${showBeforeAfter ? `
-          <div class="p-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] space-y-2">
-            <div class="flex items-center justify-between px-1">
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-[#059669]">✓ Verified Before vs. After Showcase</span>
-              <span class="font-mono text-[10px] text-slate-500">${r.resolved_at ? escapeHtml(formatRelativeTime(r.resolved_at)) : ''}</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div class="relative rounded-xl overflow-hidden border border-rose-200"><img src="${escapeHtml(beforeUrl)}" alt="Before" loading="lazy" class="w-full h-44 object-cover" /><span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">${escapeHtml(t('beforeLabel'))}</span></div>
-              <div class="relative rounded-xl overflow-hidden border border-emerald-300"><img src="${escapeHtml(afterUrl)}" alt="After" loading="lazy" class="w-full h-44 object-cover" /><span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#059669] text-white font-mono text-[10px] font-bold">${escapeHtml(t('afterLabel'))}</span></div>
-            </div>
-          </div>
-        ` : (beforeUrl ? `
-          <div class="relative bg-slate-100 border-b border-[#E2E8F0]">
-            <img src="${escapeHtml(beforeUrl)}" alt="${escapeHtml(cat)}" loading="lazy" class="w-full h-56 object-cover" />
-            ${isNeighbourVerified && !resolved ? `<span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold">⚡ High Priority • ${count} Neighbours</span>` : ''}
-          </div>
-        ` : '')}
+        ${mediaHtml}
         <div class="p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
@@ -823,16 +895,16 @@ function renderFeed(reports) {
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <span class="truncate">📍 ${escapeHtml(r.address || 'Hyderabad, Sindh')}</span>
-            ${hasCoords ? `<button type="button" onclick="focusReportOnMap('${escapeHtml(r.id)}', ${lat}, ${lng})" class="text-[#059669] font-bold shrink-0 cursor-pointer">${escapeHtml(t('focusMap'))} →</button>` : ''}
+            ${hasCoords ? `<button type="button" onclick="focusReportOnMap('${escapeHtml(r.id)}')" class="text-[#059669] hover:text-emerald-700 font-bold shrink-0 cursor-pointer">${escapeHtml(t('focusMap'))} →</button>` : ''}
           </div>
           <div class="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center gap-2">
-            <button type="button" onclick="confirmReport('${escapeHtml(r.id)}')" ${hasConfirmed || resolved ? 'disabled' : ''} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${hasConfirmed ? 'bg-amber-100 text-amber-900 border border-amber-300' : resolved ? 'bg-slate-100 text-slate-400 border border-[#E2E8F0]' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'}">
+            <button type="button" onclick="confirmReport('${escapeHtml(r.id)}')" ${hasConfirmed || resolved ? 'disabled' : ''} class="btn-elevate inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${hasConfirmed ? 'bg-amber-100 text-amber-900 border border-amber-300' : resolved ? 'bg-slate-100 text-slate-400 border border-[#E2E8F0]' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'}">
               <span>${hasConfirmed ? escapeHtml(t('confirmedDone')) : escapeHtml(t('confirmBtn'))}</span>
               <span class="px-1.5 py-0.5 rounded bg-white border border-amber-200 font-mono">${count}</span>
             </button>
-            ${!resolved ? `<button type="button" onclick="openResolveModal('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#059669] border border-emerald-200 text-xs font-bold cursor-pointer">${escapeHtml(t('markResolvedBtn'))}</button>` : ''}
-            <button type="button" onclick="openOfficialComplaintModal('${escapeHtml(r.id)}')" class="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold cursor-pointer">${escapeHtml(t('officialComplaintBtn'))}</button>
-            <a href="https://wa.me/?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener noreferrer" class="ml-auto px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold">WhatsApp</a>
+            ${!resolved ? `<button type="button" onclick="openResolveModal('${escapeHtml(r.id)}')" class="btn-elevate px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#059669] border border-emerald-200 text-xs font-bold cursor-pointer">${escapeHtml(t('markResolvedBtn'))}</button>` : ''}
+            <button type="button" onclick="openOfficialComplaintModal('${escapeHtml(r.id)}')" class="btn-elevate px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold cursor-pointer">${escapeHtml(t('officialComplaintBtn'))}</button>
+            <a href="https://wa.me/?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener noreferrer" class="btn-elevate ml-auto px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold">WhatsApp</a>
           </div>
         </div>
       </article>
@@ -882,9 +954,9 @@ function renderCityStatsDashboard() {
           <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-xl ${pct >= 50 ? 'bg-emerald-50 text-[#059669] border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${pct}% Resolved</span>
         </div>
         <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-[#E2E8F0]"><div class="h-full bg-[#059669]" style="width:${pct}%"></div></div>
-        <div class="flex justify-between font-mono text-[11px] text-slate-500"><span>Verified: <strong class="text-amber-600">${verified}</strong></span><span>Resolved: <strong class="text-[#059669]">${resolved}</strong></span></div>
+        <div class="flex justify-between font-mono text-[11px] text-slate-500"><span>Verified: <strong class="text-[#D97706]">${verified}</strong></span><span>Resolved: <strong class="text-[#059669]">${resolved}</strong></span></div>
         <div class="pt-2 border-t border-[#E2E8F0] flex flex-wrap gap-1.5">
-          ${top.length ? top.map(([c, n]) => `<span class="px-2 py-0.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[11px]">${escapeHtml(c)} <strong class="font-mono text-[#059669]">${n}</strong></span>`).join('') : '<span class="text-xs text-slate-400">No reports yet</span>'}
+          ${top.length ? top.map(([c, n]) => `<span class="px-2 py-0.5 rounded-lg bg-[#FAFAF9] border border-[#E2E8F0] text-[11px]">${escapeHtml(c)} <strong class="font-mono text-[#059669]">${n}</strong></span>`).join('') : '<span class="text-xs text-slate-400">No reports yet</span>'}
         </div>
       </div>
     `;
@@ -895,7 +967,7 @@ function renderCityStatsDashboard() {
     const cnt = allReports.filter((r) => mapAiCategoryToMunicipal(r.category, r.category) === cat).length;
     const pct = Math.round((cnt / total) * 100);
     return `
-      <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 space-y-2">
+      <div class="bg-[#FAFAF9] border border-[#E2E8F0] rounded-2xl p-3.5 space-y-2">
         <div class="flex justify-between gap-2"><span class="text-xs font-bold text-[#0F172A] truncate">${escapeHtml(cat)}</span><span class="font-mono text-xs font-extrabold text-[#059669]">${cnt}</span></div>
         <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-[#059669]" style="width:${pct}%"></div></div>
         <p class="font-mono text-[10px] text-slate-500">${pct}% of city total</p>
@@ -930,7 +1002,7 @@ function generateHeroCardPng({ name, points, town, reported, resolved }) {
   const rank = getRankInfo(points);
 
   ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, 1080, 1080);
-  ctx.fillStyle = '#F8FAFC'; drawRoundedRect(ctx, 36, 36, 1008, 1008, 40); ctx.fill();
+  ctx.fillStyle = '#FAFAF9'; drawRoundedRect(ctx, 36, 36, 1008, 1008, 40); ctx.fill();
   ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 3; ctx.stroke();
 
   ctx.save(); drawRoundedRect(ctx, 36, 36, 1008, 300, 40); ctx.clip();
@@ -1050,14 +1122,14 @@ function renderHeroesLeaderboard() {
             <p class="text-xs text-slate-500 mt-0.5 font-mono">${escapeHtml(town)} • <strong class="text-[#059669]">${pts} Civic Points</strong></p>
           </div>
         </div>
-        <button type="button" onclick="openHeroCardModal({ userId: '${escapeHtml(currentUser.id)}', name: '${escapeHtml(name)}', points: ${pts}, town: '${escapeHtml(town)}' })" class="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold cursor-pointer shrink-0">Share Hero Card</button>
+        <button type="button" onclick="openHeroCardModal({ userId: '${escapeHtml(currentUser.id)}', name: '${escapeHtml(name)}', points: ${pts}, town: '${escapeHtml(town)}' })" class="btn-elevate px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold cursor-pointer shrink-0">Share Hero Card</button>
       </div>
     `;
   } else {
     spot.innerHTML = `
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div><h3 class="font-bold text-base text-[#0F172A]">Claim Your Citizen Hero Card</h3><p class="text-xs text-slate-500">Sign in to earn +10 Report, +5 Confirm, and +25 Resolve points.</p></div>
-        <button type="button" onclick="openAuthModal()" class="px-4 py-2.5 rounded-xl bg-[#059669] text-white text-xs font-extrabold cursor-pointer shrink-0">Sign In to Compete</button>
+        <button type="button" onclick="openAuthModal()" class="btn-elevate px-4 py-2.5 rounded-xl bg-[#059669] text-white text-xs font-extrabold cursor-pointer shrink-0">Sign In to Compete</button>
       </div>
     `;
   }
@@ -1077,7 +1149,7 @@ function renderHeroesLeaderboard() {
   listEl.innerHTML = heroes.length ? heroes.map((h, i) => {
     const pts = h.points || 0, rank = getRankInfo(pts), name = h.full_name || 'Hyderabad Citizen', town = normalizeTown(h.home_zone || 'Hyderabad');
     return `
-      <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8FAFC]">
+      <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#FAFAF9]">
         <div class="flex items-center gap-3 min-w-0">
           <span class="w-8 h-8 rounded-xl font-mono text-xs font-extrabold flex items-center justify-center shrink-0 ${i === 0 ? 'bg-yellow-400 text-slate-950' : i === 1 ? 'bg-slate-300 text-slate-900' : i === 2 ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 border border-[#E2E8F0]'}">#${i + 1}</span>
           <div class="min-w-0">
@@ -1087,7 +1159,7 @@ function renderHeroesLeaderboard() {
         </div>
         <div class="flex items-center gap-3 shrink-0">
           <span class="font-mono text-sm font-extrabold text-[#059669]">${pts} pts</span>
-          <button type="button" onclick="openHeroCardModal({ userId: '${escapeHtml(h.id || '')}', name: '${escapeHtml(name)}', points: ${pts}, town: '${escapeHtml(town)}' })" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#059669] text-[11px] font-bold cursor-pointer">Share Hero Card</button>
+          <button type="button" onclick="openHeroCardModal({ userId: '${escapeHtml(h.id || '')}', name: '${escapeHtml(name)}', points: ${pts}, town: '${escapeHtml(town)}' })" class="btn-elevate px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#059669] text-[11px] font-bold cursor-pointer">Share Hero Card</button>
         </div>
       </div>
     `;
@@ -1099,7 +1171,7 @@ function openOfficialComplaintModal(reportId) {
   const r = allReports.find((x) => String(x.id) === String(reportId));
   if (!r) return;
   const cat = mapAiCategoryToMunicipal(r.category, r.category), town = normalizeTown(r.zone);
-  const lat = parseFloat(r.latitude), lng = parseFloat(r.longitude), hasCoords = !Number.isNaN(lat) && !Number.isNaN(lng);
+  const lat = parseFloat(r.lat ?? r.latitude), lng = parseFloat(r.lng ?? r.longitude), hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
   const letter = [
     'TO:',
     '1. The Deputy Commissioner, Hyderabad District, Sindh',
@@ -1171,7 +1243,6 @@ function getRemainingCooldownSeconds() {
 }
 
 function openReportModal() {
-  // Always transition cleanly to the interactive App Dashboard on Live Map & Feed
   if (currentViewMode !== 'app') {
     enterAppDashboard('issues');
   } else if (currentSection !== 'issues') {
@@ -1270,7 +1341,7 @@ async function handleReportSubmit(e) {
           const box = document.getElementById('aiAlertBox');
           box.className = 'rounded-xl border p-3.5 text-sm bg-rose-50 border-rose-200 text-rose-800';
           document.getElementById('aiAlertTitle').textContent = 'Photo Rejected by AI Anti-Fake Shield';
-          document.getElementById('aiAlertMsg').textContent = vData.rejection_reason || 'Selfies, indoor, or stock/fake images are not allowed.';
+          document.getElementById('aiAlertMsg').textContent = vData.rejection_reason || 'Selfies, indoor, or invalid images are not allowed.';
           box.classList.remove('hidden');
           return;
         }
@@ -1429,7 +1500,7 @@ function renderAdminQueue() {
   }
 
   listEl.innerHTML = pendingAdminReports.map((r) => `
-    <div id="admin-item-${escapeHtml(r.id)}" class="border border-[#E2E8F0] rounded-2xl p-4 bg-[#F8FAFC] grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+    <div id="admin-item-${escapeHtml(r.id)}" class="border border-[#E2E8F0] rounded-2xl p-4 bg-[#FAFAF9] grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
       <div class="sm:col-span-5">
         ${r.image_url ? `<a href="${escapeHtml(r.image_url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(r.image_url)}" alt="Pending Evidence" class="w-full h-48 object-cover rounded-xl border border-[#E2E8F0]" /></a>` : ''}
       </div>
@@ -1439,7 +1510,7 @@ function renderAdminQueue() {
           <span class="font-mono text-[11px] text-slate-500">${escapeHtml(formatRelativeTime(r.created_at))}</span>
         </div>
         <p class="text-xs text-slate-600">Reporter: <strong class="text-[#0F172A]">${escapeHtml(r.reporter_name || 'Guest Citizen')}</strong></p>
-        <p class="text-xs font-mono text-slate-600">GPS: ${escapeHtml(r.latitude)}, ${escapeHtml(r.longitude)} • ${escapeHtml(r.address || '')}</p>
+        <p class="text-xs font-mono text-slate-600">GPS: ${escapeHtml(r.lat ?? r.latitude)}, ${escapeHtml(r.lng ?? r.longitude)} • ${escapeHtml(r.address || '')}</p>
         <div class="rounded-xl bg-white border border-[#E2E8F0] p-2.5 text-xs">
           <span class="font-mono font-bold text-[#059669] block mb-0.5">AI Verdict:</span>
           <span class="text-slate-700">${escapeHtml(r.ai_verdict || r.summary || 'No AI verdict saved')}</span>
@@ -1474,7 +1545,7 @@ async function moderatePendingItem(id, action) {
       showToast('Approved & published to live Hyderabad map!', 'success');
       fetchReports(true);
     } else {
-      showToast('Fake/rejected report & photo deleted.', 'info');
+      showToast('Rejected report & photo deleted.', 'info');
     }
   } catch (err) {
     showToast(err.message, 'error');
@@ -1504,7 +1575,7 @@ function applyTranslations() {
   if (allReports.length && currentViewMode === 'app') renderFilteredView();
 }
 
-/* Single Boot Entry — Bind ALL UI Listeners First (Zero Network Blocking) */
+/* Single Boot Entry */
 document.addEventListener('DOMContentLoaded', async () => {
   if (appBooted) return;
   appBooted = true;
@@ -1515,14 +1586,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderCategoryPills();
   applyTranslations();
 
-  // Dual-Mode Entry
   if (isAppMode) {
     enterAppDashboard('issues');
   } else {
     enterLandingView();
   }
 
-  // Bind ALL Interactive Controls Synchronously BEFORE any await calls
   document.getElementById('founderSecretBadge')?.addEventListener('click', () => {
     badgeTapCount += 1;
     clearTimeout(badgeTapTimer);
@@ -1676,7 +1745,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     openAdminModal();
   }
 
-  // Non-blocking Auth & Data Load
   try {
     const { data: { session } } = await supabaseClient.auth.getSession();
     await syncUserSession(session);
@@ -1687,96 +1755,3 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await Promise.all([fetchReports(false), fetchLeaderboard()]);
 });
-
-
-/* === 100% VERIFIED EXACT-FUNCTION NAVIGATION, MAP, STATS & LANDING SYNC === */
-function syncAllLandingData() {
-  const dashTotal = document.getElementById('heroStatTotal')?.textContent?.trim();
-  const dashResolved = document.getElementById('heroStatResolved')?.textContent?.trim();
-  const elApp = document.getElementById('landingStatApproved');
-  const elRes = document.getElementById('landingStatResolved');
-
-  if (elApp && dashTotal && !isNaN(Number(dashTotal))) elApp.textContent = dashTotal;
-  if (elRes && dashResolved && !isNaN(Number(dashResolved))) elRes.textContent = dashResolved;
-
-  if (typeof renderLandingRecentReports === 'function') {
-    try { renderLandingRecentReports(); } catch (e) {}
-  }
-}
-
-window.enterAppDashboard = function(tabName) {
-  currentViewMode = 'app';
-  document.getElementById('landingView')?.classList.add('hidden');
-  document.getElementById('appDashboardView')?.classList.remove('hidden');
-
-  const target = (tabName === 'map' || tabName === 'feed' || !tabName) ? 'issues' : tabName;
-
-  document.getElementById('sectionIssues')?.classList.toggle('hidden', target !== 'issues');
-  document.getElementById('sectionStats')?.classList.toggle('hidden', target !== 'stats');
-  document.getElementById('sectionHeroes')?.classList.toggle('hidden', target !== 'heroes');
-
-  const navMap = {
-    deskNavHome: false,
-    deskNavIssues: target === 'issues',
-    deskNavStats: target === 'stats',
-    deskNavHeroes: target === 'heroes'
-  };
-  Object.entries(navMap).forEach(([id, isActive]) => {
-    const btn = document.getElementById(id);
-    if (!btn) return;
-    btn.classList.toggle('bg-[#059669]', isActive);
-    btn.classList.toggle('text-white', isActive);
-    btn.classList.toggle('shadow-sm', isActive);
-    btn.classList.toggle('text-slate-600', !isActive);
-    btn.classList.toggle('hover:bg-slate-100', !isActive);
-  });
-
-  if (target === 'issues') {
-    if (typeof renderFilteredView === 'function') renderFilteredView();
-    setTimeout(() => {
-      if (typeof initMainMap === 'function') {
-        try { initMainMap(); } catch (e) {}
-      }
-      if (typeof mainMap !== 'undefined' && mainMap && typeof mainMap.invalidateSize === 'function') {
-        mainMap.invalidateSize();
-      }
-      if (typeof renderMapMarkers === 'function') {
-        try { renderMapMarkers(); } catch (e) {}
-      }
-    }, 120);
-  }
-
-  if (target === 'stats' && typeof renderCityStatsDashboard === 'function') {
-    renderCityStatsDashboard();
-  }
-
-  if (target === 'heroes') {
-    if (typeof renderHeroesLeaderboard === 'function') renderHeroesLeaderboard();
-    if (typeof fetchLeaderboard === 'function') fetchLeaderboard();
-  }
-
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-};
-
-window.enterLandingView = function() {
-  currentViewMode = 'landing';
-  document.getElementById('appDashboardView')?.classList.add('hidden');
-  document.getElementById('landingView')?.classList.remove('hidden');
-
-  ['deskNavHome', 'deskNavIssues', 'deskNavStats', 'deskNavHeroes'].forEach((id) => {
-    const btn = document.getElementById(id);
-    if (!btn) return;
-    const isHome = id === 'deskNavHome';
-    btn.classList.toggle('bg-[#059669]', isHome);
-    btn.classList.toggle('text-white', isHome);
-    btn.classList.toggle('shadow-sm', isHome);
-    btn.classList.toggle('text-slate-600', !isHome);
-    btn.classList.toggle('hover:bg-slate-100', !isHome);
-  });
-
-  syncAllLandingData();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-};
-
-// Keep landing page counters & recent reports grid synced
-setInterval(syncAllLandingData, 1200);

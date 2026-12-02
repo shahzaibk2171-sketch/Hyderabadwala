@@ -22,7 +22,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body class="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] pb-20 lg:pb-0">
+<body class="min-h-screen flex flex-col bg-[#FAFAF9] text-[#0F172A] pb-20 lg:pb-0">
 
   <!-- Transparency Strip -->
   <div class="bg-emerald-50 border-b border-emerald-200 px-3 py-1.5 text-center">
@@ -60,14 +60,14 @@
       </nav>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="getAppBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-[#059669] cursor-pointer">
+        <button id="getAppBtn" type="button" class="btn-elevate inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-[#059669] cursor-pointer">
           <span>Get App</span>
         </button>
-        <button id="langToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#E2E8F0] bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+        <button id="langToggleBtn" type="button" class="btn-elevate inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#E2E8F0] bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
           <span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
           <span id="langToggleLabel">Roman Urdu</span>
         </button>
-        <button id="authSignInBtn" type="button" class="inline-flex items-center px-2.5 sm:px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-bold text-[#0F172A] cursor-pointer">
+        <button id="authSignInBtn" type="button" class="btn-elevate inline-flex items-center px-2.5 sm:px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-bold text-[#0F172A] cursor-pointer">
           <span id="authSignInLabel">Sign In</span>
         </button>
         <button id="userAccountBtn" type="button" class="hidden items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 cursor-pointer max-w-[210px]">
@@ -75,7 +75,7 @@
           <span id="navUserName" class="hidden sm:inline text-xs font-bold text-[#0F172A] truncate">Citizen</span>
           <span id="navUserPoints" class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 font-mono text-[11px] font-bold shrink-0">0 pts</span>
         </button>
-        <button id="openReportModalBtn" type="button" onclick="openReportModal()" class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+        <button id="openReportModalBtn" type="button" onclick="openReportModal()" class="btn-elevate hidden sm:inline-flex items-center px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
           + Report an Issue
         </button>
       </div>
@@ -87,53 +87,54 @@
   <!-- ========================================================= -->
   <div id="landingView" class="flex-1">
 
-    <!-- Full-Width Deep Forest Emerald & Slate Hero -->
-    <section class="heritage-hero relative text-white overflow-hidden bg-[#064e3b]" style="background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%); color: #ffffff;">
+    <!-- Full-Width Topographic / Map-Grid Deep Emerald Hero -->
+    <section class="heritage-hero relative text-white overflow-hidden">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 relative z-10">
-        <div class="max-w-3xl space-y-5">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-xs font-mono font-bold">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span>HYDERABAD, SINDH • 2-LAYER ANTI-FAKE VERIFIED</span>
-          </div>
-
-          <h1 id="landingHeroTitle" class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] text-white">
-            See a problem. Report it. Track what happens.
-          </h1>
-
-          <p id="landingHeroSub" class="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
-            Report potholes, garbage, broken streetlights, open manholes and other civic issues in Hyderabad with AI + Founder verification.
-          </p>
-
-          <!-- CTAs -->
-          <div class="flex flex-wrap items-center gap-3 pt-2">
-            <button type="button" onclick="enterAppDashboard('issues')" class="px-5 py-3 rounded-xl bg-[#059669] hover:bg-emerald-500 text-white text-sm font-extrabold cursor-pointer transition-colors">
-              View the map
-            </button>
-            <button type="button" onclick="enterAppDashboard('stats')" class="px-5 py-3 rounded-xl bg-white text-[#0F172A] hover:bg-slate-100 text-sm font-extrabold cursor-pointer transition-colors">
-              See City Stats
-            </button>
-            <a href="./Hyderabadwala.apk" download class="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/30 bg-white/10 hover:bg-white/20 text-white text-sm font-bold transition-colors">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              <span>Download Android App (.APK)</span>
-            </a>
-          </div>
-
-          <!-- Live Landing Counters -->
-          <div class="pt-4 flex flex-wrap items-center gap-6 border-t border-white/15">
-            <div>
-              <p id="landingStatApproved" class="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-300">0</p>
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-200">Approved Reports</p>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-8 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-400/15 border border-emerald-300/35 text-emerald-100 text-xs font-mono font-bold">
+              <span class="live-dot w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>LIVE IN HYDERABAD • 2-LAYER ANTI-FAKE VERIFIED</span>
             </div>
-            <div class="w-px h-10 bg-white/20"></div>
-            <div>
-              <p id="landingStatResolved" class="font-mono text-2xl sm:text-3xl font-extrabold text-white">0</p>
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-200">Verified Resolved</p>
-            </div>
-            <div class="ml-auto">
-              <button type="button" onclick="openReportModal()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer">
-                + Report an Issue
+
+            <h1 id="landingHeroTitle" class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.1] text-white">
+              See a problem. Report it. Track what happens.
+            </h1>
+
+            <p id="landingHeroSub" class="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
+              Report potholes, garbage, broken streetlights, open manholes and other civic issues in Hyderabad with AI + Founder verification.
+            </p>
+
+            <!-- CTAs -->
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button type="button" onclick="enterAppDashboard('issues')" class="btn-elevate px-5 py-3 rounded-xl bg-[#059669] hover:bg-emerald-500 text-white text-sm font-extrabold cursor-pointer">
+                View the map
               </button>
+              <button type="button" onclick="enterAppDashboard('stats')" class="btn-elevate px-5 py-3 rounded-xl bg-white text-[#0F172A] hover:bg-slate-100 text-sm font-extrabold cursor-pointer">
+                See City Stats
+              </button>
+              <a href="./Hyderabadwala.apk" download class="btn-elevate inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/30 bg-white/10 hover:bg-white/20 text-white text-sm font-bold">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span>Download Android App (.APK)</span>
+              </a>
             </div>
+          </div>
+
+          <!-- Crisp Hero Stat Cards -->
+          <div class="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-3.5">
+            <div class="rounded-2xl bg-white/10 border border-white/20 p-5">
+              <p class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-200">Approved Reports</p>
+              <p id="landingStatApproved" class="mt-1 font-mono text-3xl sm:text-4xl font-extrabold text-white">0</p>
+              <p class="mt-1 text-xs text-slate-300">AI + Founder verified on map</p>
+            </div>
+            <div class="rounded-2xl bg-white/10 border border-white/20 p-5">
+              <p class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-200">Verified Resolved</p>
+              <p id="landingStatResolved" class="mt-1 font-mono text-3xl sm:text-4xl font-extrabold text-emerald-300">0</p>
+              <p class="mt-1 text-xs text-slate-300">Confirmed with After photo proof</p>
+            </div>
+            <button type="button" onclick="openReportModal()" class="col-span-2 lg:col-span-1 btn-elevate w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold cursor-pointer">
+              + Report an Issue (+10 Pts)
+            </button>
           </div>
         </div>
       </div>
@@ -155,7 +156,7 @@
         </div>
 
         <div class="civic-card p-6 space-y-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-[#059669] font-mono font-extrabold flex items-center justify-center">02</div>
+          <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-[#D97706] font-mono font-extrabold flex items-center justify-center">02</div>
           <h3 class="font-bold text-lg text-[#0F172A]">AI + Founder verify authenticity</h3>
           <p class="text-sm text-slate-600 leading-relaxed">Our AI screens out selfies or invalid photos, and submissions enter the Founder Verification Queue before public listing.</p>
         </div>
@@ -176,7 +177,7 @@
             <span class="text-xs font-mono font-bold uppercase tracking-wider text-[#059669]">Verified Public Ledger</span>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-[#0F172A] mt-1">Recent approved reports</h2>
           </div>
-          <button type="button" onclick="enterAppDashboard('issues')" class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#059669] text-sm font-extrabold cursor-pointer">
+          <button type="button" onclick="enterAppDashboard('issues')" class="btn-elevate self-start sm:self-auto px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#059669] text-sm font-extrabold cursor-pointer">
             View all on the map →
           </button>
         </div>
@@ -220,7 +221,7 @@
     <!-- Compact Dashboard Top Bar -->
     <section class="civic-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div class="flex flex-wrap items-center gap-3">
-        <button id="backToLandingBtn" type="button" onclick="enterLandingView()" class="px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
+        <button id="backToLandingBtn" type="button" onclick="enterLandingView()" class="btn-elevate px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAFAF9] hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
           ← Home
         </button>
         <div>
@@ -230,11 +231,11 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-        <div class="px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] font-mono text-xs">
+        <div class="px-3 py-1.5 rounded-xl bg-[#FAFAF9] border border-[#E2E8F0] font-mono text-xs">
           Approved: <strong id="heroStatTotal" class="text-[#0F172A]">0</strong>
         </div>
         <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 font-mono text-xs">
-          Verified: <strong id="heroStatVerified" class="text-amber-700">0</strong>
+          Verified: <strong id="heroStatVerified" class="text-[#D97706]">0</strong>
         </div>
         <div class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 font-mono text-xs">
           Resolved: <strong id="heroStatResolved" class="text-[#059669]">0</strong>
@@ -242,10 +243,10 @@
         <div class="px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 font-mono text-xs">
           Heroes: <strong id="heroStatHeroes" class="text-teal-700">0</strong>
         </div>
-        <button id="refreshBtn" type="button" class="inline-flex items-center justify-center p-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-600 cursor-pointer" title="Refresh Reports">
+        <button id="refreshBtn" type="button" class="btn-elevate inline-flex items-center justify-center p-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-600 cursor-pointer" title="Refresh Reports">
           <svg id="refreshIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
         </button>
-        <button type="button" onclick="openReportModal()" class="px-4 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+        <button type="button" onclick="openReportModal()" class="btn-elevate px-4 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
           + Report (+10 Pts)
         </button>
       </div>
@@ -298,8 +299,8 @@
             <div class="relative">
               <div id="hyderabadMap" class="w-full h-[380px] sm:h-[440px] lg:h-[580px]"></div>
               <div class="absolute bottom-3 left-3 z-[400] bg-white px-3 py-2 rounded-xl border border-[#E2E8F0] flex items-center gap-3 text-[11px] font-bold text-[#0F172A]">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>Approved</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span>Verified</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#EF4444]"></span>Approved</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>Verified</span>
                 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>Resolved</span>
               </div>
             </div>
@@ -343,7 +344,7 @@
           <div id="reportsFeed" class="space-y-4"></div>
 
           <div id="loadMoreWrap" class="hidden pt-2 text-center">
-            <button id="loadMoreBtn" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-[#0F172A] cursor-pointer">
+            <button id="loadMoreBtn" type="button" class="btn-elevate inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-[#0F172A] cursor-pointer">
               <span id="loadMoreSpinner" class="hidden w-4 h-4 border-2 border-emerald-200 border-t-[#059669] rounded-full animate-spin"></span>
               <span id="loadMoreText">Load More Reports</span>
             </button>
@@ -360,7 +361,7 @@
           <h2 class="font-extrabold text-xl sm:text-2xl text-[#0F172A] mt-1">Hyderabad Municipal Scoreboard</h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Approved &amp; resolved metrics across Qasimabad, Latifabad, City Taluka, Hussainabad, Pretabad, and Kohsar.</p>
         </div>
-        <button type="button" onclick="switchAppTab('issues')" class="self-start sm:self-auto px-4 py-2 rounded-xl border border-[#E2E8F0] bg-slate-50 hover:bg-slate-100 text-xs font-bold text-[#0F172A] cursor-pointer">← Back to Map &amp; Feed</button>
+        <button type="button" onclick="switchAppTab('issues')" class="btn-elevate self-start sm:self-auto px-4 py-2 rounded-xl border border-[#E2E8F0] bg-[#FAFAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A] cursor-pointer">← Back to Map &amp; Feed</button>
       </div>
       <div id="townScoreboardGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       <div class="civic-card p-5 sm:p-6 space-y-4">
@@ -376,19 +377,19 @@
     <section id="sectionHeroes" class="hidden space-y-6">
       <div class="civic-card p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span class="text-xs font-mono font-bold uppercase tracking-wider text-amber-600">Civic Gamification &amp; Recognition</span>
+          <span class="text-xs font-mono font-bold uppercase tracking-wider text-[#D97706]">Civic Gamification &amp; Recognition</span>
           <h2 class="font-extrabold text-xl sm:text-2xl text-[#0F172A] mt-1">Hyderabad Citizen Heroes Leaderboard</h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Top verified Hyderabad contributors earning points for real civic action.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
           <span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-[#059669] border border-emerald-200 font-bold">+10 Report</span>
-          <span class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 font-bold">+5 Confirm</span>
+          <span class="px-2.5 py-1 rounded-xl bg-amber-50 text-[#D97706] border border-amber-200 font-bold">+5 Confirm</span>
           <span class="px-2.5 py-1 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 font-bold">+25 Resolve</span>
         </div>
       </div>
       <div id="myHeroSpotlight" class="civic-card border-emerald-200 p-5"></div>
       <div class="civic-card overflow-hidden">
-        <div class="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC]">
+        <div class="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 bg-[#FAFAF9]">
           <h3 class="font-bold text-base text-[#0F172A]">Top Contributors</h3>
           <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
             <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">Bronze Scout (0–49)</span>
@@ -438,7 +439,7 @@
         <div id="adminQueuePanel" class="hidden space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
             <span id="adminPendingCount" class="font-mono text-xs font-bold text-[#0F172A]">0 pending reports</span>
-            <button id="adminRefreshQueueBtn" type="button" class="px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-slate-50 hover:bg-slate-100 text-xs font-bold text-[#0F172A] cursor-pointer">Refresh Queue</button>
+            <button id="adminRefreshQueueBtn" type="button" class="px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAFAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A] cursor-pointer">Refresh Queue</button>
           </div>
           <div id="adminPendingList" class="space-y-4 max-h-[65vh] overflow-y-auto pr-1"></div>
         </div>
@@ -454,7 +455,7 @@
         <button id="closeInstallAppModalBtn" type="button" class="modal-close" aria-label="Close">✕</button>
       </div>
       <div class="p-5 space-y-4">
-        <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5">
+        <div class="p-4 rounded-2xl bg-[#FAFAF9] border border-[#E2E8F0] space-y-2.5">
           <h4 class="font-bold text-sm text-[#0F172A]">1-Tap Install (Android &amp; Chrome)</h4>
           <p class="text-xs text-slate-600 leading-relaxed">Install Hyderabadwala directly to your Home Screen for native full-screen app mode.</p>
           <button id="pwaInstallPromptBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">+ Add to Home Screen (1-Tap)</button>
@@ -464,7 +465,7 @@
           <p><strong>Android (Chrome):</strong> Tap <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">⋮ Menu</span> → <strong>"Install App"</strong>.</p>
           <p><strong>iPhone (Safari):</strong> Tap <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">Share ⎋</span> → <strong>"Add to Home Screen"</strong>.</p>
         </div>
-        <a id="apkDownloadBtn" href="./Hyderabadwala.apk" download class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#E2E8F0] bg-slate-50 hover:bg-slate-100 text-xs font-bold text-[#0F172A]">Download Android App (.APK)</a>
+        <a id="apkDownloadBtn" href="./Hyderabadwala.apk" download class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#E2E8F0] bg-[#FAFAF9] hover:bg-slate-100 text-xs font-bold text-[#0F172A]">Download Android App (.APK)</a>
       </div>
     </div>
   </div>
@@ -527,7 +528,7 @@
           <button id="shareMyHeroCardBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-[#25D366] text-white text-xs font-extrabold cursor-pointer">Share Hero Card</button>
         </div>
       </div>
-      <div class="p-5 border-t border-[#E2E8F0] bg-[#F8FAFC]"><button id="logoutBtn" type="button" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-bold cursor-pointer">Logout</button></div>
+      <div class="p-5 border-t border-[#E2E8F0] bg-[#FAFAF9]"><button id="logoutBtn" type="button" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-bold cursor-pointer">Logout</button></div>
     </aside>
   </div>
 
@@ -543,7 +544,7 @@
           <span id="reportIdentityText">Reporting as Guest Citizen</span>
           <button id="reportIdentityActionBtn" type="button" onclick="closeReportModal(); openAuthModal();" class="text-[#059669] hover:underline font-bold cursor-pointer">Sign in for +10 pts</button>
         </div>
-        <div class="border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-[#F8FAFC] text-center space-y-3">
+        <div class="border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-[#FAFAF9] text-center space-y-3">
           <div id="photoButtonsWrap" class="flex flex-wrap items-center justify-center gap-2.5">
             <label class="px-4 py-2.5 rounded-xl bg-[#059669] text-white text-xs sm:text-sm font-bold cursor-pointer">Take Photo (Camera)<input id="reportPhotoInputCamera" type="file" accept="image/*" capture="environment" class="hidden" /></label>
             <label class="px-4 py-2.5 rounded-xl bg-white text-[#0F172A] border border-slate-300 text-xs sm:text-sm font-bold cursor-pointer">Upload Image<input id="reportPhotoInputFile" type="file" accept="image/*" class="hidden" /></label>
@@ -568,7 +569,7 @@
           </div>
           <div id="gpsStatusBadge" class="text-xs font-mono px-3 py-2 rounded-xl bg-slate-100 border border-[#E2E8F0] text-slate-700">Detecting GPS...</div>
           <div id="pickerMapContainer" class="hidden rounded-xl overflow-hidden border border-slate-300">
-            <div class="bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-semibold text-slate-600 flex items-center justify-between border-b border-[#E2E8F0]"><span>Tap map or drag pin</span><span id="pickerCoordsDisplay" class="font-mono text-[#059669] font-bold">25.3960, 68.3578</span></div>
+            <div class="bg-[#FAFAF9] px-3 py-1.5 text-[11px] font-semibold text-slate-600 flex items-center justify-between border-b border-[#E2E8F0]"><span>Tap map or drag pin</span><span id="pickerCoordsDisplay" class="font-mono text-[#059669] font-bold">25.3960, 68.3578</span></div>
             <div id="pickerMap" class="w-full h-48"></div>
           </div>
           <input type="hidden" id="reportLat" /><input type="hidden" id="reportLng" />
@@ -597,7 +598,7 @@
         <button id="closeResolveModalBtn" type="button" class="modal-close" aria-label="Close">✕</button>
       </div>
       <form id="resolveForm" class="p-5 space-y-4">
-        <div id="resolveTargetMeta" class="text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2.5"></div>
+        <div id="resolveTargetMeta" class="text-xs font-semibold text-[#0F172A] bg-[#FAFAF9] border border-[#E2E8F0] rounded-xl px-3 py-2.5"></div>
         <div class="border-2 border-dashed border-emerald-300 rounded-2xl p-4 bg-emerald-50/50 text-center space-y-3">
           <div class="flex flex-wrap items-center justify-center gap-2">
             <label class="px-3.5 py-2 rounded-xl bg-[#059669] text-white text-xs font-bold cursor-pointer">Take After Photo<input id="resolvePhotoInputCamera" type="file" accept="image/*" capture="environment" class="hidden" /></label>
@@ -629,7 +630,7 @@
         <button id="closeComplaintModalBtn" type="button" class="modal-close" aria-label="Close">✕</button>
       </div>
       <div class="p-5 space-y-4">
-        <textarea id="complaintLetterText" rows="13" class="w-full rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 font-mono text-xs text-[#0F172A] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#059669]"></textarea>
+        <textarea id="complaintLetterText" rows="13" class="w-full rounded-2xl bg-[#FAFAF9] border border-[#E2E8F0] p-4 font-mono text-xs text-[#0F172A] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#059669]"></textarea>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <button id="copyComplaintBtn" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-xs sm:text-sm font-bold cursor-pointer">1-Click Copy Letter</button>
           <a id="sendComplaintWhatsAppBtn" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-none text-center px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs sm:text-sm font-extrabold">Send via WhatsApp</a>
@@ -646,7 +647,7 @@
         <button id="closeHeroCardModalBtn" type="button" class="modal-close" aria-label="Close">✕</button>
       </div>
       <div class="p-5 space-y-4">
-        <div class="rounded-2xl overflow-hidden border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+        <div class="rounded-2xl overflow-hidden border border-[#E2E8F0] bg-[#FAFAF9] p-2">
           <img id="heroCardPreviewImg" src="" alt="Hyderabadwala Civic Hero Card" class="w-full h-auto rounded-xl block" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

@@ -1,9 +1,10 @@
 :root {
-  --bg-page: #f8fafc;
+  --bg-page: #fafaf9;
   --bg-card: #ffffff;
   --border-subtle: #e2e8f0;
   --text-main: #0f172a;
   --brand-emerald: #059669;
+  --brand-amber: #d97706;
 }
 
 body {
@@ -32,18 +33,43 @@ body {
   background: var(--brand-emerald);
 }
 
-/* Solid Deep Forest Emerald & Slate Gradient Hero */
+/* Deep Forest Emerald & Topographic Map-Grid Hero */
 .heritage-hero {
   background-color: #064e3b;
-  background-image: linear-gradient(135deg, #064e3b 0%, #0f172a 100%);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M0 30h120M0 60h120M0 90h120M30 0v120M60 0v120M90 0v120'/%3E%3Ccircle cx='60' cy='60' r='22'/%3E%3Ccircle cx='60' cy='60' r='44'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(135deg, #064e3b 0%, #065f46 55%, #0f172a 100%);
   color: #ffffff;
 }
 
+@keyframes subtleLivePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.live-dot {
+  animation: subtleLivePulse 1.8s ease-in-out infinite;
+}
+
+/* High-Craft Cards with Soft Hover Elevation */
 .civic-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 1.25rem;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.civic-card:hover {
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+  box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.12);
+}
+
+.btn-elevate {
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.btn-elevate:hover {
+  transform: translateY(-1px);
 }
 
 .civic-input {
@@ -107,7 +133,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #f8fafc;
+  background-color: #fafaf9;
 }
 
 .modal-close {
