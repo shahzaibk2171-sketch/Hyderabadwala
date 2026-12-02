@@ -1687,3 +1687,55 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await Promise.all([fetchReports(false), fetchLeaderboard()]);
 });
+/* === GLOBAL VIEW & TAB SWITCHERS (FIXES ALL NAV, HERO & GET APP BUTTONS) === */
+window.enterAppDashboard = function(tabName) {
+  currentViewMode = 'app';
+  const landing = document.getElementById('landingView') || document.getElementById('landingSection');
+  const dashboard = document.getElementById('appDashboardView') || document.getElementById('appDashboard') || document.getElementById('dashboardSection');
+  if (landing) landing.classList.add('hidden');
+  if (dashboard) dashboard.classList.remove('hidden');
+
+  const target = (tabName === 'map' || tabName === 'feed' || !tabName) ? 'issues' : tabName;
+
+  // Toggle tab panels (issues / stats / heroes)
+  ['issues', 'stats', 'heroes'].forEach((t) => {
+    const panel = document.getElementById(`tabPanel_${t}`) || document.getElementById(`${t}TabPanel`) || document.querySelector(`[data-panel="${t}"]`);
+    if (panel) panel.classList.toggle('hidden', t !== target);
+  });
+
+  // Update active state on nav buttons
+  document.querySelectorAll('[data-nav-tab], .nav-tab-btn').forEach((btn) => {
+    const btnTab = btn.getAttribute('data-nav-tab') || btn.getAttribute('data-tab');
+    if (btnTab) {
+      const isMatch = (btnTab === target || (target === 'issues' && (btnTab === 'map' || btnTab === 'issues')));
+      btn.classList.toggle('bg-[#059669]', isMatch);
+      btn.classList.toggle('text-white', isMatch);
+    }
+  });
+
+  if (target === 'issues' && typeof renderFilteredView === 'function') renderFilteredView();
+  if (target === 'stats' && typeof renderCityStats === 'function') renderCityStats();
+  if (target === 'heroes' && typeof fetchLeaderboard === 'function') fetchLeaderboard();
+
+  setTimeout(() => {
+    if (typeof mainMap !== 'undefined' && mainMap && typeof mainMap.invalidateSize === 'function') {
+      mainMap.invalidateSize();
+    }
+  }, 150);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+window.enterLandingView = function() {
+  currentViewMode = 'landing';
+  const landing = document.getElementById('landingView') || document.getElementById('landingSection');
+  const dashboard = document.getElementById('appDashboardView') || document.getElementById('appDashboard') || document.getElementById('dashboardSection');
+  if (dashboard) dashboard.classList.add('hidden');
+  if (landing) landing.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+// Ensure Get App button always opens install modal
+document.getElementById('getAppBtn')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  if (typeof openInstallAppModal === 'function') openInstallAppModal();
+});
