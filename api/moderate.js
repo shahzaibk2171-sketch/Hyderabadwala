@@ -1,8 +1,7 @@
 /**
  * Vercel Serverless Function: /api/moderate
  * Server-authenticated Founder Moderation Queue for Hyderabadwala.
- * Supports both new report approvals ('pending' -> 'approved')
- * and resolution photo verification ('pending_resolve' -> 'resolved').
+ * Awards +10 pts on report approval and +25 pts on resolution approval.
  */
 
 const BUCKET_NAME = 'report-photos';
@@ -31,18 +30,42 @@ async function deleteStorageObject(supabaseUrl, serviceKey, publicUrl) {
   }
 }
 
+async function grantApprovedCivicPoints(supabaseUrl, serviceKey, headers, userId, fallbackName, zone, delta) {
+  if (!userId || !delta) return;
+  try {
+    const profResp = await fetch(
+      `${supabaseUrl}/rest/v1/citizen_profiles?id=eq.${encodeURIComponent(userId)}&select=id,points,full_name,home_zone`,
+      { method: 'GET', headers }
+    );
+    const rows = profResp.ok ? await profResp.json() : [];
+    const existing = rows[0] || null;
+    const nextPoints = Number(existing?.points || 0) + Number(delta);
+
+    await fetch(
+      `${supabaseUrl}/rest/v1/citizen_profiles?on_conflict=id`,
+      {
+        method: 'POST',
+        headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({
+          id: userId,
+          full_name: existing?.full_name || fallbackName || 'Hyderabad Citizen',
+          home_zone: existing?.home_zone || zone || 'Qasimabad',
+          points: nextPoints
+        })
+      }
+    );
+  } catch (err) {
+    console.warn('Grant points warning:', err.message);
+  }
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed. Use POST.' });
-  }
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed. Use POST.' });
 
   const adminSecret = process.env.ADMIN_SECRET;
   const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
@@ -85,12 +108,15 @@ module.exports = async function handler(req, res) {
       if (!id) return res.status(400).json({ error: 'Missing required field: id' });
 
       const lookupResp = await fetch(
-        `${supabaseUrl}/rest/v1/civic_reports?id=eq.${encodeURIComponent(id)}&select=id,status`,
+        `${supabaseUrl}/rest/v1/civic_reports?id=eq.${encodeURIComponent(id)}&select=*`,
         { method: 'GET', headers }
       );
       const rows = lookupResp.ok ? await lookupResp.json() : [];
-      const currentStatus = rows[0]?.status || 'pending';
-      const nextStatus = currentStatus === 'pending_resolve' ? 'resolved' : 'approved';
+      const row = rows[0] || null;
+      if (!row) return res.status(404).json({ error: 'Report not found.' });
+
+      const isResReview = row.status === 'pending_resolve';
+      const nextStatus = isResReview ? 'resolved' : 'approved';
 
       const resp = await fetch(
         `${supabaseUrl}/rest/v1/civic_reports?id=eq.${encodeURIComponent(id)}`,
@@ -109,6 +135,13 @@ module.exports = async function handler(req, res) {
         return res.status(502).json({ error: `Supabase approve failed: ${text}` });
       }
 
+      // Award Civic Points ONLY after Founder Approval (+25 for resolution, +10 for new report)
+      if (isResReview) {
+        await grantApprovedCivicPoints(supabaseUrl, serviceKey, headers, row.user_id, row.resolved_by_name, row.zone, 25);
+      } else {
+        await grantApprovedCivicPoints(supabaseUrl, serviceKey, headers, row.user_id, row.reporter_name, row.zone, 10);
+      }
+
       const updated = await resp.json();
       return res.status(200).json({ ok: true, report: updated[0] || null });
     }
@@ -120,17 +153,11 @@ module.exports = async function handler(req, res) {
         `${supabaseUrl}/rest/v1/civic_reports?id=eq.${encodeURIComponent(id)}&select=id,status,image_url,resolved_image_url`,
         { method: 'GET', headers }
       );
-
-      let target = null;
-      if (lookupResp.ok) {
-        const rows = await lookupResp.json();
-        target = rows[0] || null;
-      }
+      const rows = lookupResp.ok ? await lookupResp.json() : [];
+      const target = rows[0] || null;
 
       if (target && target.status === 'pending_resolve') {
-        // Delete fake after-photo only and revert report back to 'approved'
         await deleteStorageObject(supabaseUrl, serviceKey, target.resolved_image_url);
-
         const revertResp = await fetch(
           `${supabaseUrl}/rest/v1/civic_reports?id=eq.${encodeURIComponent(id)}`,
           {
@@ -144,12 +171,10 @@ module.exports = async function handler(req, res) {
             })
           }
         );
-
         if (!revertResp.ok) {
           const text = await revertResp.text();
           return res.status(502).json({ error: `Supabase revert failed: ${text}` });
         }
-
         return res.status(200).json({ ok: true, revertedId: id });
       }
 
@@ -162,12 +187,10 @@ module.exports = async function handler(req, res) {
         `${supabaseUrl}/rest/v1/civic_reports?id=eq.${encodeURIComponent(id)}`,
         { method: 'DELETE', headers }
       );
-
       if (!delResp.ok) {
         const text = await delResp.text();
         return res.status(502).json({ error: `Supabase delete failed: ${text}` });
       }
-
       return res.status(200).json({ ok: true, deletedId: id });
     }
 
