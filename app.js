@@ -1457,7 +1457,7 @@ async function handleResolveSubmit(e) {
     const resolvedAt = new Date().toISOString();
 
     const { data: updated, error } = await supabaseClient.from('civic_reports')
-      .update({ resolved_image_url: resolvedUrl, resolved_by_name: resolvedBy, resolved_at: resolvedAt, status: 'resolved' })
+      .update({ resolved_image_url: resolvedUrl, resolved_by_name: resolvedBy, resolved_at: resolvedAt, status: 'pending_resolve' })
       .eq('id', activeResolveReportId).select().single();
     if (error) throw error;
 
