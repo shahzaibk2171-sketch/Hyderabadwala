@@ -474,7 +474,10 @@ function createStatusIcon(r) {
 }
 
 function renderMapMarkers(reports = getFilteredReports()) {
-  if (!markersLayer || typeof L === 'undefined') return;
+  if (typeof L === 'undefined') return;
+  if (!mainMap && typeof initMainMap === 'function') initMainMap();
+  if (!markersLayer && mainMap) markersLayer = L.layerGroup().addTo(mainMap);
+  if (!markersLayer) return;
   markersLayer.clearLayers();
   markerById = {};
 
