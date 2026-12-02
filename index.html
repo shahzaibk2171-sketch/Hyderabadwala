@@ -36,13 +36,16 @@
   <header class="sticky top-0 z-40 bg-white border-b border-[#E2E8F0]">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-        <button type="button" id="brandHomeBtn" class="flex items-center gap-2.5 text-left cursor-pointer min-w-0">
+        <a id="brandHomeBtn" href="#home" onclick="event.preventDefault(); enterLandingView();" class="flex items-center gap-2.5 text-left cursor-pointer min-w-0" title="Return to Home">
           <img src="./logo.png" alt="Hyderabadwala Logo" class="w-10 h-10 rounded-xl object-cover border border-emerald-100 shrink-0" />
           <div class="min-w-0">
-            <span class="block font-extrabold text-base sm:text-xl tracking-tight text-[#0F172A] truncate">Hyderabadwala</span>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-base sm:text-xl tracking-tight text-[#0F172A] truncate">Hyderabadwala</span>
+              <span class="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">Home</span>
+            </div>
             <p id="navSubtitle" class="text-[11px] text-slate-500 truncate hidden sm:block">Independent Civic Platform • Hyderabad</p>
           </div>
-        </button>
+        </a>
         <!-- Hidden 5-Tap Founder Trigger Badge -->
         <button id="founderSecretBadge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-[#059669] border border-emerald-200 select-none cursor-pointer shrink-0" title="Hyderabad, Sindh">
           HYD • SINDH
@@ -53,7 +56,7 @@
         <button id="deskNavHome" type="button" onclick="enterLandingView()" class="nav-tab-active px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Home</button>
         <button id="deskNavIssues" type="button" onclick="enterAppDashboard('issues')" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Live Map &amp; Feed</button>
         <button id="deskNavStats" type="button" onclick="enterAppDashboard('stats')" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">City Stats</button>
-        <button id="deskNavHeroes" type="button" onclick="enterAppDashboard('heroes')" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Top Heroes</button>
+        <button id="deskNavHeroes" type="button" onclick="enterAppDashboard('heroes')" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Top Performers</button>
       </nav>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -72,8 +75,8 @@
           <span id="navUserName" class="hidden sm:inline text-xs font-bold text-[#0F172A] truncate">Citizen</span>
           <span id="navUserPoints" class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 font-mono text-[11px] font-bold shrink-0">0 pts</span>
         </button>
-        <button id="openReportModalBtn" type="button" class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
-          + Report Issue
+        <button id="openReportModalBtn" type="button" onclick="openReportModal()" class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+          + Report an Issue
         </button>
       </div>
     </div>
@@ -84,11 +87,11 @@
   <!-- ========================================================= -->
   <div id="landingView" class="flex-1">
 
-    <!-- Full-Width Heritage Hero -->
-    <section class="heritage-hero relative text-white overflow-hidden">
+    <!-- Full-Width Deep Forest Emerald & Slate Hero -->
+    <section class="heritage-hero relative text-white overflow-hidden bg-[#064e3b]" style="background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%); color: #ffffff;">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 relative z-10">
         <div class="max-w-3xl space-y-5">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/35 text-emerald-200 text-xs font-mono font-bold">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-xs font-mono font-bold">
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span>HYDERABAD, SINDH • 2-LAYER ANTI-FAKE VERIFIED</span>
           </div>
@@ -119,15 +122,15 @@
           <div class="pt-4 flex flex-wrap items-center gap-6 border-t border-white/15">
             <div>
               <p id="landingStatApproved" class="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-300">0</p>
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-300">Approved Reports</p>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-200">Approved Reports</p>
             </div>
             <div class="w-px h-10 bg-white/20"></div>
             <div>
               <p id="landingStatResolved" class="font-mono text-2xl sm:text-3xl font-extrabold text-white">0</p>
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-300">Verified Resolved</p>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-200">Verified Resolved</p>
             </div>
-            <div class="ml-auto hidden sm:block">
-              <button type="button" onclick="openReportModal()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer">
+            <div class="ml-auto">
+              <button type="button" onclick="openReportModal()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer">
                 + Report an Issue
               </button>
             </div>
@@ -154,7 +157,7 @@
         <div class="civic-card p-6 space-y-3">
           <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-[#059669] font-mono font-extrabold flex items-center justify-center">02</div>
           <h3 class="font-bold text-lg text-[#0F172A]">AI + Founder verify authenticity</h3>
-          <p class="text-sm text-slate-600 leading-relaxed">Our AI screens out selfies or fake/stock photos, and submissions enter the Founder Verification Queue before public listing.</p>
+          <p class="text-sm text-slate-600 leading-relaxed">Our AI screens out selfies or invalid photos, and submissions enter the Founder Verification Queue before public listing.</p>
         </div>
 
         <div class="civic-card p-6 space-y-3">
@@ -192,16 +195,16 @@
       <div id="landingCategoriesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-4"></div>
     </section>
 
-    <!-- Not a Government Application — Founder Card -->
+    <!-- Not a Government Application — Clean Dignified Founder Card -->
     <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
       <div class="civic-card p-6 sm:p-10 text-center space-y-4 border-emerald-200 bg-white">
         <span class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#059669] text-xs font-bold">
           Not a government application
         </span>
         <blockquote class="text-base sm:text-xl font-semibold text-[#0F172A] leading-relaxed max-w-3xl mx-auto">
-          "I'm Shahzaib Hussain Korai, and I built Hyderabadwala myself as an independent citizen platform for Hyderabad. Every report goes through AI detection and manual verification so haters cannot upload fake or Google-downloaded photos."
+          "I'm Shahzaib Hussain Korai, and I built Hyderabadwala myself as an independent citizen platform for Hyderabad."
         </blockquote>
-        <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+        <div class="pt-1">
           <span class="font-mono text-xs font-bold text-slate-500">— Shahzaib Hussain Korai, Founder of Hyderabadwala</span>
         </div>
       </div>
@@ -415,9 +418,7 @@
     <button type="button" onclick="mobileNavAction('heroes')" id="mobNavHeroes" class="mob-nav-btn text-slate-500">Heroes</button>
   </nav>
 
-  <!-- ========================================================= -->
-  <!-- MODAL: FOUNDER ADMIN MODERATION QUEUE (/api/moderate)     -->
-  <!-- ========================================================= -->
+  <!-- Modal: Founder Admin Moderation Queue -->
   <div id="adminModal" class="hidden modal-overlay">
     <div class="modal-card max-w-4xl">
       <div class="modal-header bg-slate-900 text-white border-b border-slate-800">
@@ -427,25 +428,17 @@
         </div>
         <button id="closeAdminModalBtn" type="button" class="w-8 h-8 rounded-lg text-slate-300 hover:bg-slate-800 font-bold cursor-pointer" aria-label="Close">✕</button>
       </div>
-
       <div class="p-5 space-y-5">
-        <!-- Password Gate -->
         <form id="adminAuthForm" class="max-w-md mx-auto py-4 space-y-3">
           <p class="text-xs text-slate-600 text-center">Enter your server <span class="font-mono font-bold">ADMIN_SECRET</span> to unlock the pending moderation queue.</p>
           <input id="adminSecretInput" type="password" required placeholder="Enter Founder ADMIN_SECRET" class="civic-input w-full font-mono" />
           <div id="adminAuthError" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"></div>
-          <button id="adminUnlockBtn" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer">
-            Unlock Moderation Queue
-          </button>
+          <button id="adminUnlockBtn" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer">Unlock Moderation Queue</button>
         </form>
-
-        <!-- Pending Queue Container -->
         <div id="adminQueuePanel" class="hidden space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
             <span id="adminPendingCount" class="font-mono text-xs font-bold text-[#0F172A]">0 pending reports</span>
-            <button id="adminRefreshQueueBtn" type="button" class="px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-slate-50 hover:bg-slate-100 text-xs font-bold text-[#0F172A] cursor-pointer">
-              Refresh Queue
-            </button>
+            <button id="adminRefreshQueueBtn" type="button" class="px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-slate-50 hover:bg-slate-100 text-xs font-bold text-[#0F172A] cursor-pointer">Refresh Queue</button>
           </div>
           <div id="adminPendingList" class="space-y-4 max-h-[65vh] overflow-y-auto pr-1"></div>
         </div>
@@ -457,28 +450,21 @@
   <div id="installAppModal" class="hidden modal-overlay">
     <div class="modal-card max-w-md">
       <div class="modal-header bg-emerald-50">
-        <div>
-          <span class="text-[10px] font-mono uppercase text-[#059669] font-bold">Mobile PWA &amp; APK</span>
-          <h3 class="font-bold text-lg text-[#0F172A]">Install Hyderabadwala App</h3>
-        </div>
+        <div><span class="text-[10px] font-mono uppercase text-[#059669] font-bold">Mobile PWA &amp; APK</span><h3 class="font-bold text-lg text-[#0F172A]">Install Hyderabadwala App</h3></div>
         <button id="closeInstallAppModalBtn" type="button" class="modal-close" aria-label="Close">✕</button>
       </div>
       <div class="p-5 space-y-4">
         <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5">
           <h4 class="font-bold text-sm text-[#0F172A]">1-Tap Install (Android &amp; Chrome)</h4>
           <p class="text-xs text-slate-600 leading-relaxed">Install Hyderabadwala directly to your Home Screen for native full-screen app mode.</p>
-          <button id="pwaInstallPromptBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
-            + Add to Home Screen (1-Tap)
-          </button>
+          <button id="pwaInstallPromptBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">+ Add to Home Screen (1-Tap)</button>
         </div>
         <div class="p-4 rounded-2xl bg-white border border-[#E2E8F0] space-y-2 text-xs text-slate-600">
           <p class="font-bold text-[#0F172A]">Manual Browser Steps:</p>
           <p><strong>Android (Chrome):</strong> Tap <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">⋮ Menu</span> → <strong>"Install App"</strong>.</p>
           <p><strong>iPhone (Safari):</strong> Tap <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">Share ⎋</span> → <strong>"Add to Home Screen"</strong>.</p>
         </div>
-        <a id="apkDownloadBtn" href="./Hyderabadwala.apk" download class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#E2E8F0] bg-slate-50 hover:bg-slate-100 text-xs font-bold text-[#0F172A]">
-          Download Android App (.APK)
-        </a>
+        <a id="apkDownloadBtn" href="./Hyderabadwala.apk" download class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#E2E8F0] bg-slate-50 hover:bg-slate-100 text-xs font-bold text-[#0F172A]">Download Android App (.APK)</a>
       </div>
     </div>
   </div>
@@ -487,10 +473,7 @@
   <div id="authModal" class="hidden modal-overlay">
     <div class="modal-card max-w-md">
       <div class="modal-header">
-        <div>
-          <h3 class="font-bold text-lg text-[#0F172A]">Hyderabadwala Citizen Account</h3>
-          <p class="text-xs text-slate-500">Earn +10 Report, +5 Confirm, +25 Resolve Civic Points</p>
-        </div>
+        <div><h3 class="font-bold text-lg text-[#0F172A]">Hyderabadwala Citizen Account</h3><p class="text-xs text-slate-500">Earn +10 Report, +5 Confirm, +25 Resolve Civic Points</p></div>
         <button id="closeAuthModalBtn" type="button" class="modal-close" aria-label="Close">✕</button>
       </div>
       <div class="p-5 space-y-4">
@@ -501,24 +484,13 @@
         </div>
         <div id="authAlertBox" class="hidden rounded-xl border p-3 text-xs font-semibold"></div>
         <form id="authForm" class="space-y-3">
-          <div id="authFullNameWrap" class="hidden">
-            <label for="authFullName" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
-            <input id="authFullName" type="text" placeholder="e.g. Bilal Memon" class="civic-input w-full" />
-          </div>
+          <div id="authFullNameWrap" class="hidden"><label for="authFullName" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label><input id="authFullName" type="text" placeholder="e.g. Bilal Memon" class="civic-input w-full" /></div>
           <div id="authHomeZoneWrap" class="hidden">
             <label for="authHomeZone" class="block text-xs font-semibold text-slate-700 mb-1">Home Town</label>
-            <select id="authHomeZone" class="civic-input w-full">
-              <option value="Qasimabad">Qasimabad</option><option value="Latifabad">Latifabad</option><option value="City Taluka">City Taluka</option><option value="Hussainabad">Hussainabad</option><option value="Pretabad">Pretabad</option><option value="Kohsar">Kohsar</option>
-            </select>
+            <select id="authHomeZone" class="civic-input w-full"><option value="Qasimabad">Qasimabad</option><option value="Latifabad">Latifabad</option><option value="City Taluka">City Taluka</option><option value="Hussainabad">Hussainabad</option><option value="Pretabad">Pretabad</option><option value="Kohsar">Kohsar</option></select>
           </div>
-          <div>
-            <label for="authEmail" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
-            <input id="authEmail" type="email" required placeholder="citizen@example.com" class="civic-input w-full" />
-          </div>
-          <div>
-            <label for="authPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-            <input id="authPassword" type="password" required minlength="6" placeholder="Min 6 characters" class="civic-input w-full" />
-          </div>
+          <div><label for="authEmail" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label><input id="authEmail" type="email" required placeholder="citizen@example.com" class="civic-input w-full" /></div>
+          <div><label for="authPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password</label><input id="authPassword" type="password" required minlength="6" placeholder="Min 6 characters" class="civic-input w-full" /></div>
           <button id="authSubmitBtn" type="submit" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer">
             <span id="authSubmitSpinner" class="hidden w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
             <span id="authSubmitText">Sign In</span>
@@ -533,18 +505,12 @@
   <div id="profileDrawer" class="hidden fixed inset-0 z-50">
     <div id="profileDrawerBackdrop" class="fixed inset-0 bg-slate-900/50"></div>
     <aside class="fixed top-0 right-0 h-full w-full max-w-sm bg-white border-l border-[#E2E8F0] flex flex-col z-10">
-      <div class="modal-header">
-        <h3 class="font-bold text-base text-[#0F172A]">Citizen Hero Profile</h3>
-        <button id="closeProfileDrawerBtn" type="button" class="modal-close" aria-label="Close">✕</button>
-      </div>
+      <div class="modal-header"><h3 class="font-bold text-base text-[#0F172A]">Citizen Hero Profile</h3><button id="closeProfileDrawerBtn" type="button" class="modal-close" aria-label="Close">✕</button></div>
       <div class="flex-1 overflow-y-auto p-5 space-y-5">
         <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-3">
           <div class="flex items-center gap-3">
             <div id="profileAvatar" class="w-12 h-12 rounded-2xl bg-[#059669] text-white flex items-center justify-center text-lg font-extrabold shrink-0">C</div>
-            <div class="min-w-0">
-              <p id="profileDisplayName" class="font-bold text-base text-[#0F172A] truncate">Citizen</p>
-              <p id="profileEmailText" class="text-xs font-mono text-slate-600 truncate"></p>
-            </div>
+            <div class="min-w-0"><p id="profileDisplayName" class="font-bold text-base text-[#0F172A] truncate">Citizen</p><p id="profileEmailText" class="text-xs font-mono text-slate-600 truncate"></p></div>
           </div>
           <div class="flex items-center justify-between bg-white rounded-xl px-3.5 py-2.5 border border-emerald-200">
             <div><p class="text-[11px] font-mono uppercase text-slate-500">Civic Points</p><p id="profilePointsValue" class="text-2xl font-mono font-extrabold text-[#059669]">0</p></div>
@@ -553,12 +519,7 @@
         </div>
         <form id="profileForm" class="space-y-4">
           <div><label for="profileFullName" class="block text-xs font-bold text-slate-700 mb-1">Full Name</label><input id="profileFullName" type="text" required class="civic-input w-full" /></div>
-          <div>
-            <label for="profileHomeZone" class="block text-xs font-bold text-slate-700 mb-1">Home Town</label>
-            <select id="profileHomeZone" class="civic-input w-full">
-              <option value="Qasimabad">Qasimabad</option><option value="Latifabad">Latifabad</option><option value="City Taluka">City Taluka</option><option value="Hussainabad">Hussainabad</option><option value="Pretabad">Pretabad</option><option value="Kohsar">Kohsar</option>
-            </select>
-          </div>
+          <div><label for="profileHomeZone" class="block text-xs font-bold text-slate-700 mb-1">Home Town</label><select id="profileHomeZone" class="civic-input w-full"><option value="Qasimabad">Qasimabad</option><option value="Latifabad">Latifabad</option><option value="City Taluka">City Taluka</option><option value="Hussainabad">Hussainabad</option><option value="Pretabad">Pretabad</option><option value="Kohsar">Kohsar</option></select></div>
           <button id="saveProfileBtn" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer">Save Profile</button>
         </form>
         <div class="grid grid-cols-1 gap-2">
@@ -566,9 +527,7 @@
           <button id="shareMyHeroCardBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-[#25D366] text-white text-xs font-extrabold cursor-pointer">Share Hero Card</button>
         </div>
       </div>
-      <div class="p-5 border-t border-[#E2E8F0] bg-[#F8FAFC]">
-        <button id="logoutBtn" type="button" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-bold cursor-pointer">Logout</button>
-      </div>
+      <div class="p-5 border-t border-[#E2E8F0] bg-[#F8FAFC]"><button id="logoutBtn" type="button" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-bold cursor-pointer">Logout</button></div>
     </aside>
   </div>
 
@@ -609,28 +568,15 @@
           </div>
           <div id="gpsStatusBadge" class="text-xs font-mono px-3 py-2 rounded-xl bg-slate-100 border border-[#E2E8F0] text-slate-700">Detecting GPS...</div>
           <div id="pickerMapContainer" class="hidden rounded-xl overflow-hidden border border-slate-300">
-            <div class="bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-semibold text-slate-600 flex items-center justify-between border-b border-[#E2E8F0]">
-              <span>Tap map or drag pin</span>
-              <span id="pickerCoordsDisplay" class="font-mono text-[#059669] font-bold">25.3960, 68.3578</span>
-            </div>
+            <div class="bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-semibold text-slate-600 flex items-center justify-between border-b border-[#E2E8F0]"><span>Tap map or drag pin</span><span id="pickerCoordsDisplay" class="font-mono text-[#059669] font-bold">25.3960, 68.3578</span></div>
             <div id="pickerMap" class="w-full h-48"></div>
           </div>
           <input type="hidden" id="reportLat" /><input type="hidden" id="reportLng" />
           <input id="reportAddress" type="text" required placeholder="e.g. Wadhu Wah Road, Qasimabad, Hyderabad" class="civic-input w-full" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="reportZone" class="block text-xs font-bold text-slate-700 mb-1">Hyderabad Town *</label>
-            <select id="reportZone" required class="civic-input w-full">
-              <option value="Qasimabad">Qasimabad</option><option value="Latifabad">Latifabad</option><option value="City Taluka">City Taluka</option><option value="Hussainabad">Hussainabad</option><option value="Pretabad">Pretabad</option><option value="Kohsar">Kohsar</option>
-            </select>
-          </div>
-          <div>
-            <label for="reportCategory" class="block text-xs font-bold text-slate-700 mb-1">Street / Municipal Category *</label>
-            <select id="reportCategory" required class="civic-input w-full">
-              <option value="Garbage & Illegal Dumping">Garbage &amp; Illegal Dumping</option><option value="Broken Road / Pothole">Broken Road / Pothole</option><option value="Open Manhole">Open Manhole</option><option value="Broken Streetlight">Broken Streetlight</option><option value="Encroachment">Encroachment</option><option value="Damaged Footpath">Damaged Footpath</option><option value="Public Safety Hazard">Public Safety Hazard</option><option value="Other">Other</option>
-            </select>
-          </div>
+          <div><label for="reportZone" class="block text-xs font-bold text-slate-700 mb-1">Hyderabad Town *</label><select id="reportZone" required class="civic-input w-full"><option value="Qasimabad">Qasimabad</option><option value="Latifabad">Latifabad</option><option value="City Taluka">City Taluka</option><option value="Hussainabad">Hussainabad</option><option value="Pretabad">Pretabad</option><option value="Kohsar">Kohsar</option></select></div>
+          <div><label for="reportCategory" class="block text-xs font-bold text-slate-700 mb-1">Street / Municipal Category *</label><select id="reportCategory" required class="civic-input w-full"><option value="Garbage & Illegal Dumping">Garbage &amp; Illegal Dumping</option><option value="Broken Road / Pothole">Broken Road / Pothole</option><option value="Open Manhole">Open Manhole</option><option value="Broken Streetlight">Broken Streetlight</option><option value="Encroachment">Encroachment</option><option value="Damaged Footpath">Damaged Footpath</option><option value="Public Safety Hazard">Public Safety Hazard</option><option value="Other">Other</option></select></div>
         </div>
         <div class="pt-3 flex items-center justify-end gap-3 border-t border-[#E2E8F0]">
           <button type="button" onclick="closeReportModal()" class="px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-sm font-semibold text-slate-700 cursor-pointer">Cancel</button>

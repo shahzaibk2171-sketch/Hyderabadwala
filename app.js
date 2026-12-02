@@ -56,7 +56,6 @@ let currentHeroCardDataUrl = '';
 let currentHeroCardFile = null;
 let deferredInstallPrompt = null;
 
-// Hidden Founder Moderation State
 let badgeTapCount = 0;
 let badgeTapTimer = null;
 let adminSessionSecret = '';
@@ -115,6 +114,7 @@ function escapeHtml(str) {
 
 function showToast(msg, type = 'info') {
   const box = document.getElementById('toastContainer');
+  if (!box) return;
   const cls = {
     success: 'bg-[#059669] text-white border-emerald-700',
     error: 'bg-rose-600 text-white border-rose-700',
@@ -198,21 +198,21 @@ function getDisplayNameForUser() {
   return currentProfile?.full_name || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || currentUser.email?.split('@')[0] || 'Verified Citizen';
 }
 
-/* Dual-Mode Views (Landing Website vs Installed App Dashboard) */
+/* Dual-Mode Views (Landing Website vs Live App Dashboard) */
 function enterLandingView() {
   if (isAppMode) return enterAppDashboard('issues');
   currentViewMode = 'landing';
-  document.getElementById('landingView').classList.remove('hidden');
-  document.getElementById('appDashboardView').classList.add('hidden');
+  document.getElementById('landingView')?.classList.remove('hidden');
+  document.getElementById('appDashboardView')?.classList.add('hidden');
   updateTopNavHighlight('home');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function enterAppDashboard(tab = 'issues', presetCategory = null) {
   currentViewMode = 'app';
-  document.getElementById('landingView').classList.add('hidden');
-  document.getElementById('appDashboardView').classList.remove('hidden');
-  document.getElementById('backToLandingBtn').classList.toggle('hidden', isAppMode);
+  document.getElementById('landingView')?.classList.add('hidden');
+  document.getElementById('appDashboardView')?.classList.remove('hidden');
+  document.getElementById('backToLandingBtn')?.classList.toggle('hidden', isAppMode);
   if (presetCategory) {
     selectedCategory = presetCategory;
     renderCategoryPills();
@@ -223,17 +223,24 @@ function enterAppDashboard(tab = 'issues', presetCategory = null) {
 
 function switchAppTab(sec) {
   currentSection = sec;
-  document.getElementById('sectionIssues').classList.toggle('hidden', sec !== 'issues');
-  document.getElementById('sectionStats').classList.toggle('hidden', sec !== 'stats');
-  document.getElementById('sectionHeroes').classList.toggle('hidden', sec !== 'heroes');
+  document.getElementById('sectionIssues')?.classList.toggle('hidden', sec !== 'issues');
+  document.getElementById('sectionStats')?.classList.toggle('hidden', sec !== 'stats');
+  document.getElementById('sectionHeroes')?.classList.toggle('hidden', sec !== 'heroes');
   updateTopNavHighlight(sec);
+  updateMobileNavHighlight(sec);
 
   if (sec === 'issues') {
     initMainMap();
-    setTimeout(() => { mainMap?.invalidateSize(); renderFilteredView(); }, 100);
+    requestAnimationFrame(() => mainMap?.invalidateSize());
+    setTimeout(() => {
+      mainMap?.invalidateSize();
+      renderFilteredView();
+    }, 100);
+  } else if (sec === 'stats') {
+    renderCityStatsDashboard();
+  } else if (sec === 'heroes') {
+    renderHeroesLeaderboard();
   }
-  if (sec === 'stats') renderCityStatsDashboard();
-  if (sec === 'heroes') renderHeroesLeaderboard();
 }
 
 function updateTopNavHighlight(activeKey) {
@@ -248,27 +255,36 @@ function updateTopNavHighlight(activeKey) {
   });
 }
 
-function mobileNavAction(target) {
+function updateMobileNavHighlight(sec) {
+  const map = { issues: 'mobNavFeed', stats: 'mobNavStats', heroes: 'mobNavHeroes' };
   ['mobNavFeed', 'mobNavMap', 'mobNavStats', 'mobNavHeroes'].forEach((id) => {
     const el = document.getElementById(id);
     el?.classList.remove('text-[#059669]');
     el?.classList.add('text-slate-500');
   });
+  const targetId = map[sec] || 'mobNavFeed';
+  const targetEl = document.getElementById(targetId);
+  targetEl?.classList.remove('text-slate-500');
+  targetEl?.classList.add('text-[#059669]');
+}
 
+function mobileNavAction(target) {
   if (target === 'feed') {
     enterAppDashboard('issues');
-    document.getElementById('mobNavFeed')?.classList.add('text-[#059669]');
     setTimeout(() => document.getElementById('feedColumnWrapper')?.scrollIntoView({ behavior: 'smooth' }), 120);
   } else if (target === 'map') {
     enterAppDashboard('issues');
+    ['mobNavFeed', 'mobNavStats', 'mobNavHeroes'].forEach((id) => {
+      document.getElementById(id)?.classList.remove('text-[#059669]');
+      document.getElementById(id)?.classList.add('text-slate-500');
+    });
+    document.getElementById('mobNavMap')?.classList.remove('text-slate-500');
     document.getElementById('mobNavMap')?.classList.add('text-[#059669]');
     setTimeout(() => { mainMap?.invalidateSize(); document.getElementById('mapColumnWrapper')?.scrollIntoView({ behavior: 'smooth' }); }, 140);
   } else if (target === 'stats') {
     enterAppDashboard('stats');
-    document.getElementById('mobNavStats')?.classList.add('text-[#059669]');
   } else if (target === 'heroes') {
     enterAppDashboard('heroes');
-    document.getElementById('mobNavHeroes')?.classList.add('text-[#059669]');
   }
 }
 
@@ -340,9 +356,9 @@ function updateAuthUI() {
     const name = getDisplayNameForUser();
     const pts = currentProfile?.points ?? 0;
     const rank = getRankInfo(pts);
-    signInBtn.classList.add('hidden');
-    userBtn.classList.remove('hidden');
-    userBtn.classList.add('inline-flex');
+    signInBtn?.classList.add('hidden');
+    userBtn?.classList.remove('hidden');
+    userBtn?.classList.add('inline-flex');
     document.getElementById('navUserAvatar').textContent = name.charAt(0).toUpperCase();
     document.getElementById('navUserName').textContent = name;
     document.getElementById('navUserPoints').textContent = `${pts} pts`;
@@ -358,9 +374,9 @@ function updateAuthUI() {
     document.getElementById('reportIdentityText').textContent = `Reporting as ${name} (+10 Pts upon submission)`;
     document.getElementById('reportIdentityActionBtn').classList.add('hidden');
   } else {
-    signInBtn.classList.remove('hidden');
-    userBtn.classList.add('hidden');
-    userBtn.classList.remove('inline-flex');
+    signInBtn?.classList.remove('hidden');
+    userBtn?.classList.add('hidden');
+    userBtn?.classList.remove('inline-flex');
     document.getElementById('authSignInLabel').textContent = isGuestMode ? t('guestLabel') : t('authSignInLabel');
     document.getElementById('reportIdentityText').textContent = 'Reporting as Guest Citizen';
     document.getElementById('reportIdentityActionBtn').classList.remove('hidden');
@@ -368,8 +384,8 @@ function updateAuthUI() {
   updateMyReportsCounters();
 }
 
-function openAuthModal() { document.getElementById('authAlertBox').classList.add('hidden'); document.getElementById('authModal').classList.remove('hidden'); }
-function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+function openAuthModal() { document.getElementById('authAlertBox')?.classList.add('hidden'); document.getElementById('authModal')?.classList.remove('hidden'); }
+function closeAuthModal() { document.getElementById('authModal')?.classList.add('hidden'); }
 
 function setAuthMode(mode) {
   authModalMode = mode;
@@ -424,7 +440,9 @@ async function handleEmailAuthSubmit(e) {
 
 /* Map (Pure OpenStreetMap Tiles, Static Pins) */
 function initMainMap() {
-  if (mainMap) return;
+  if (mainMap || typeof L === 'undefined') return;
+  const el = document.getElementById('hyderabadMap');
+  if (!el) return;
   mainMap = L.map('hyderabadMap', { center: HYD_CENTER, zoom: 13 });
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(mainMap);
   markersLayer = L.layerGroup().addTo(mainMap);
@@ -442,7 +460,7 @@ function createStatusIcon(r) {
 }
 
 function renderMapMarkers(reports) {
-  if (!markersLayer) return;
+  if (!markersLayer || typeof L === 'undefined') return;
   markersLayer.clearLayers();
   markerById = {};
   reports.forEach((r) => {
@@ -476,7 +494,7 @@ function focusReportOnMap(id, lat, lng) {
     mainMap?.flyTo([lat, lng], 16, { duration: 0.5 });
     setTimeout(() => markerById[id]?.openPopup(), 350);
     if (window.innerWidth < 1024) document.getElementById('hyderabadMap')?.scrollIntoView({ behavior: 'smooth' });
-  }, 120);
+  }, 150);
 }
 
 function scrollToReportCard(id) {
@@ -495,7 +513,7 @@ async function fetchReports(forceRefresh = false) {
       allReports = cached.reports;
       hasMoreReports = Boolean(cached.hasMore);
       updateAllCountersAndViews();
-      document.getElementById('feedLoading').classList.add('hidden');
+      document.getElementById('feedLoading')?.classList.add('hidden');
       return;
     }
   }
@@ -517,7 +535,7 @@ async function fetchReports(forceRefresh = false) {
   } catch (err) {
     showToast(`Failed to load reports: ${err.message}`, 'error');
   } finally {
-    document.getElementById('feedLoading').classList.add('hidden');
+    document.getElementById('feedLoading')?.classList.add('hidden');
     document.getElementById('refreshIcon')?.classList.remove('animate-spin');
   }
 }
@@ -575,15 +593,19 @@ function updateAllCountersAndViews() {
   });
   leaderboardProfiles.forEach((p) => { if (p.id) heroes.add(String(p.id)); });
 
-  // Landing counters
-  document.getElementById('landingStatApproved').textContent = approvedCount + resolvedCount;
-  document.getElementById('landingStatResolved').textContent = resolvedCount;
+  const la = document.getElementById('landingStatApproved');
+  const lr = document.getElementById('landingStatResolved');
+  if (la) la.textContent = approvedCount + resolvedCount;
+  if (lr) lr.textContent = resolvedCount;
 
-  // Dashboard counters
-  document.getElementById('heroStatTotal').textContent = approvedCount + resolvedCount;
-  document.getElementById('heroStatVerified').textContent = verifiedCount;
-  document.getElementById('heroStatResolved').textContent = resolvedCount;
-  document.getElementById('heroStatHeroes').textContent = Math.max(heroes.size, leaderboardProfiles.length);
+  const ht = document.getElementById('heroStatTotal');
+  const hv = document.getElementById('heroStatVerified');
+  const hr = document.getElementById('heroStatResolved');
+  const hh = document.getElementById('heroStatHeroes');
+  if (ht) ht.textContent = approvedCount + resolvedCount;
+  if (hv) hv.textContent = verifiedCount;
+  if (hr) hr.textContent = resolvedCount;
+  if (hh) hh.textContent = Math.max(heroes.size, leaderboardProfiles.length);
 
   renderLandingRecentReports();
   if (currentViewMode === 'app') {
@@ -595,7 +617,9 @@ function updateAllCountersAndViews() {
 
 /* Landing Page Sections */
 function renderLandingCategories() {
-  document.getElementById('landingCategoriesGrid').innerHTML = MUNICIPAL_CATEGORIES.map((cat) => `
+  const el = document.getElementById('landingCategoriesGrid');
+  if (!el) return;
+  el.innerHTML = MUNICIPAL_CATEGORIES.map((cat) => `
     <button type="button" onclick="enterAppDashboard('issues', '${escapeHtml(cat)}')" class="civic-card p-4 text-left hover:border-[#059669] transition-colors cursor-pointer">
       <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#059669] mb-2"></span>
       <p class="font-bold text-sm text-[#0F172A]">${escapeHtml(cat)}</p>
@@ -606,6 +630,7 @@ function renderLandingCategories() {
 
 function renderLandingRecentReports() {
   const grid = document.getElementById('landingRecentGrid');
+  if (!grid) return;
   const approvedOnly = allReports.filter((r) => String(r.status).toLowerCase() === 'approved').slice(0, 6);
   if (!approvedOnly.length) {
     grid.innerHTML = `<div class="col-span-full civic-card p-8 text-center text-sm text-slate-500">No approved reports yet — submit a photo to enter the Founder Verification Queue!</div>`;
@@ -640,7 +665,9 @@ function renderLandingRecentReports() {
 
 /* Dashboard Filters & Feed */
 function renderCategoryPills() {
-  document.getElementById('categoryFilterPills').innerHTML = ['ALL', ...MUNICIPAL_CATEGORIES].map((cat) => {
+  const el = document.getElementById('categoryFilterPills');
+  if (!el) return;
+  el.innerHTML = ['ALL', ...MUNICIPAL_CATEGORIES].map((cat) => {
     const active = selectedCategory === cat;
     return `<button type="button" onclick="selectCategoryPill('${escapeHtml(cat)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer ${active ? 'bg-[#059669] text-white' : 'bg-slate-100 text-slate-700 border border-[#E2E8F0] hover:bg-slate-200'}">${escapeHtml(cat === 'ALL' ? 'All Categories' : cat)}</button>`;
   }).join('');
@@ -666,8 +693,10 @@ function selectStatusPill(status) {
 
 function updateMyReportsCounters() {
   const mine = currentUser ? allReports.filter((r) => r.user_id && String(r.user_id) === String(currentUser.id)) : [];
-  document.getElementById('myReportsCountBadge').textContent = mine.length;
+  const badge = document.getElementById('myReportsCountBadge');
+  if (badge) badge.textContent = mine.length;
   const bar = document.getElementById('myReportsSummaryBar');
+  if (!bar) return;
   if (activeFeedTab === 'MINE' && currentUser) {
     document.getElementById('myOpenCount').textContent = `Approved: ${mine.filter((r) => String(r.status).toLowerCase() === 'approved').length}`;
     document.getElementById('myConfirmedCount').textContent = `Verified: ${mine.filter((r) => (r.confirm_count || 0) >= 3).length}`;
@@ -688,8 +717,8 @@ function setFeedTab(tab) {
 }
 
 function getFilteredReports() {
-  const town = document.getElementById('townFilterSelect').value;
-  const sort = document.getElementById('sortFilterSelect').value;
+  const town = document.getElementById('townFilterSelect')?.value || 'ALL';
+  const sort = document.getElementById('sortFilterSelect')?.value || 'priority';
   const list = allReports.filter((r) => {
     if (activeFeedTab === 'MINE' && (!currentUser || String(r.user_id) !== String(currentUser.id))) return false;
     if (town !== 'ALL' && normalizeTown(r.zone) !== town) return false;
@@ -714,15 +743,17 @@ function getFilteredReports() {
 function renderFilteredView() {
   updateMyReportsCounters();
   const filtered = getFilteredReports();
-  document.getElementById('feedCountBadge').textContent = `${filtered.length} ${filtered.length === 1 ? 'issue' : 'issues'}`;
+  const badge = document.getElementById('feedCountBadge');
+  if (badge) badge.textContent = `${filtered.length} ${filtered.length === 1 ? 'issue' : 'issues'}`;
   renderFeed(filtered);
   renderMapMarkers(filtered);
-  document.getElementById('loadMoreWrap').classList.toggle('hidden', !hasMoreReports || activeFeedTab === 'MINE');
+  document.getElementById('loadMoreWrap')?.classList.toggle('hidden', !hasMoreReports || activeFeedTab === 'MINE');
 }
 
 function renderFeed(reports) {
   const feedEl = document.getElementById('reportsFeed');
   const emptyEl = document.getElementById('feedEmpty');
+  if (!feedEl || !emptyEl) return;
 
   if (!reports.length) {
     feedEl.innerHTML = '';
@@ -750,7 +781,7 @@ function renderFeed(reports) {
     const isNeighbourVerified = count >= 3;
     const lat = parseFloat(r.latitude), lng = parseFloat(r.longitude);
     const hasCoords = !Number.isNaN(lat) && !Number.isNaN(lng);
-    const statusBadgeText = resolved ? (I18N[currentLang].statusLabels.resolved) : (isNeighbourVerified ? 'Neighbour Verified' : (I18N[currentLang].statusLabels.approved));
+    const statusBadgeText = resolved ? I18N[currentLang].statusLabels.resolved : (isNeighbourVerified ? 'Neighbour Verified' : I18N[currentLang].statusLabels.approved);
     const statusCls = resolved ? 'bg-emerald-50 text-[#059669] border-emerald-200' : (isNeighbourVerified ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200');
     const waText = `*Hyderabadwala Civic Alert*\n*Category:* ${cat}\n*Town:* ${town}\n*Status:* ${statusBadgeText} (${count} confirmations)\n*Address:* ${r.address || town}\n${window.location.origin}`;
 
@@ -832,7 +863,11 @@ async function confirmReport(reportId) {
 
 /* City Stats */
 function renderCityStatsDashboard() {
-  document.getElementById('townScoreboardGrid').innerHTML = HYD_TOWNS.map((town) => {
+  const grid = document.getElementById('townScoreboardGrid');
+  const dist = document.getElementById('cityCategoryDistribution');
+  if (!grid || !dist) return;
+
+  grid.innerHTML = HYD_TOWNS.map((town) => {
     const list = allReports.filter((r) => normalizeTown(r.zone) === town);
     const verified = list.filter((r) => (r.confirm_count || 0) >= 3).length;
     const resolved = list.filter((r) => isResolvedStatus(r.status)).length;
@@ -856,7 +891,7 @@ function renderCityStatsDashboard() {
   }).join('');
 
   const total = Math.max(1, allReports.length);
-  document.getElementById('cityCategoryDistribution').innerHTML = MUNICIPAL_CATEGORIES.map((cat) => {
+  dist.innerHTML = MUNICIPAL_CATEGORIES.map((cat) => {
     const cnt = allReports.filter((r) => mapAiCategoryToMunicipal(r.category, r.category) === cat).length;
     const pct = Math.round((cnt / total) * 100);
     return `
@@ -1002,6 +1037,8 @@ async function shareCurrentHeroCardPng() {
 function renderHeroesLeaderboard() {
   const spot = document.getElementById('myHeroSpotlight');
   const listEl = document.getElementById('heroesLeaderboardList');
+  if (!spot || !listEl) return;
+
   if (currentUser) {
     const name = getDisplayNameForUser(), pts = currentProfile?.points ?? 0, town = normalizeTown(currentProfile?.home_zone || 'Qasimabad'), rank = getRankInfo(pts);
     spot.innerHTML = `
@@ -1134,26 +1171,32 @@ function getRemainingCooldownSeconds() {
 }
 
 function openReportModal() {
+  // Always transition cleanly to the interactive App Dashboard on Live Map & Feed
+  if (currentViewMode !== 'app') {
+    enterAppDashboard('issues');
+  } else if (currentSection !== 'issues') {
+    switchAppTab('issues');
+  }
   updateAuthUI();
   if (currentProfile?.home_zone) document.getElementById('reportZone').value = normalizeTown(currentProfile.home_zone);
-  document.getElementById('aiAlertBox').classList.add('hidden');
-  document.getElementById('reportModal').classList.remove('hidden');
+  document.getElementById('aiAlertBox')?.classList.add('hidden');
+  document.getElementById('reportModal')?.classList.remove('hidden');
   detectGPS();
 }
-function closeReportModal() { document.getElementById('reportModal').classList.add('hidden'); }
+function closeReportModal() { document.getElementById('reportModal')?.classList.add('hidden'); }
 
 function initOrUpdatePickerMap(lat, lng) {
   document.getElementById('pickerMapContainer').classList.remove('hidden');
-  if (!pickerMap) {
+  if (!pickerMap && typeof L !== 'undefined') {
     pickerMap = L.map('pickerMap', { center: [lat, lng], zoom: 15 });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(pickerMap);
     pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
     pickerMarker.on('dragend', () => { const p = pickerMarker.getLatLng(); setPickedCoordinates(p.lat, p.lng, true); });
     pickerMap.on('click', (e) => { pickerMarker.setLatLng(e.latlng); setPickedCoordinates(e.latlng.lat, e.latlng.lng, true); });
-  } else {
+  } else if (pickerMap) {
     pickerMap.setView([lat, lng], 15); pickerMarker.setLatLng([lat, lng]);
   }
-  setTimeout(() => pickerMap.invalidateSize(), 180);
+  setTimeout(() => pickerMap?.invalidateSize(), 180);
 }
 
 async function reverseGeocodeNominatim(lat, lng) {
@@ -1248,7 +1291,6 @@ async function handleReportSubmit(e) {
     const lat = parseFloat(document.getElementById('reportLat').value) || HYD_CENTER[0];
     const lng = parseFloat(document.getElementById('reportLng').value) || HYD_CENTER[1];
 
-    // ALWAYS save with status: 'pending' (never publish directly to public map)
     const { error: insErr } = await supabaseClient.from('civic_reports').insert([{
       user_id: currentUser ? currentUser.id : null,
       reporter_name: currentUser ? getDisplayNameForUser() : 'Guest Citizen',
@@ -1462,7 +1504,7 @@ function applyTranslations() {
   if (allReports.length && currentViewMode === 'app') renderFilteredView();
 }
 
-/* Single Boot Entry */
+/* Single Boot Entry — Bind ALL UI Listeners First (Zero Network Blocking) */
 document.addEventListener('DOMContentLoaded', async () => {
   if (appBooted) return;
   appBooted = true;
@@ -1480,19 +1522,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     enterLandingView();
   }
 
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  await syncUserSession(session);
-  supabaseClient.auth.onAuthStateChange((_ev, s) => setTimeout(() => syncUserSession(s), 0));
-
-  await Promise.all([fetchReports(false), fetchLeaderboard()]);
-
-  // ?admin=1 Trigger
-  if (new URLSearchParams(window.location.search).get('admin') === '1') {
-    openAdminModal();
-  }
-
-  // 5-Tap Hidden Trigger on "HYD • SINDH" Badge
-  document.getElementById('founderSecretBadge').addEventListener('click', () => {
+  // Bind ALL Interactive Controls Synchronously BEFORE any await calls
+  document.getElementById('founderSecretBadge')?.addEventListener('click', () => {
     badgeTapCount += 1;
     clearTimeout(badgeTapTimer);
     if (badgeTapCount >= 5) {
@@ -1503,43 +1534,41 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // Admin Modal Events
-  document.getElementById('closeAdminModalBtn').addEventListener('click', closeAdminModal);
-  document.getElementById('adminAuthForm').addEventListener('submit', async (e) => {
+  document.getElementById('closeAdminModalBtn')?.addEventListener('click', closeAdminModal);
+  document.getElementById('adminAuthForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     adminSessionSecret = document.getElementById('adminSecretInput').value;
     await loadAdminPendingQueue();
   });
-  document.getElementById('adminRefreshQueueBtn').addEventListener('click', loadAdminPendingQueue);
+  document.getElementById('adminRefreshQueueBtn')?.addEventListener('click', loadAdminPendingQueue);
 
-  document.getElementById('brandHomeBtn').addEventListener('click', enterLandingView);
-  document.getElementById('getAppBtn').addEventListener('click', openInstallAppModal);
-  document.getElementById('closeInstallAppModalBtn').addEventListener('click', closeInstallAppModal);
-  document.getElementById('pwaInstallPromptBtn').addEventListener('click', triggerPwaInstall);
+  document.getElementById('getAppBtn')?.addEventListener('click', openInstallAppModal);
+  document.getElementById('closeInstallAppModalBtn')?.addEventListener('click', closeInstallAppModal);
+  document.getElementById('pwaInstallPromptBtn')?.addEventListener('click', triggerPwaInstall);
 
-  document.getElementById('langToggleBtn').addEventListener('click', () => {
+  document.getElementById('langToggleBtn')?.addEventListener('click', () => {
     currentLang = currentLang === 'en' ? 'ur' : 'en';
     localStorage.setItem('hyderabadwala_lang', currentLang);
     applyTranslations();
   });
 
-  document.getElementById('authSignInBtn').addEventListener('click', openAuthModal);
-  document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
-  document.getElementById('authTabLogin').addEventListener('click', () => setAuthMode('login'));
-  document.getElementById('authTabSignup').addEventListener('click', () => setAuthMode('signup'));
-  document.getElementById('authForm').addEventListener('submit', handleEmailAuthSubmit);
-  document.getElementById('googleAuthBtn').addEventListener('click', async () => {
+  document.getElementById('authSignInBtn')?.addEventListener('click', openAuthModal);
+  document.getElementById('closeAuthModalBtn')?.addEventListener('click', closeAuthModal);
+  document.getElementById('authTabLogin')?.addEventListener('click', () => setAuthMode('login'));
+  document.getElementById('authTabSignup')?.addEventListener('click', () => setAuthMode('signup'));
+  document.getElementById('authForm')?.addEventListener('submit', handleEmailAuthSubmit);
+  document.getElementById('googleAuthBtn')?.addEventListener('click', async () => {
     const { error } = await supabaseClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
     if (error) showAuthAlert(error.message);
   });
-  document.getElementById('guestAuthBtn').addEventListener('click', () => {
+  document.getElementById('guestAuthBtn')?.addEventListener('click', () => {
     isGuestMode = true; localStorage.setItem('hyderabadwala_guest', '1'); updateAuthUI(); closeAuthModal();
   });
 
-  document.getElementById('userAccountBtn').addEventListener('click', () => document.getElementById('profileDrawer').classList.remove('hidden'));
-  document.getElementById('closeProfileDrawerBtn').addEventListener('click', () => document.getElementById('profileDrawer').classList.add('hidden'));
-  document.getElementById('profileDrawerBackdrop').addEventListener('click', () => document.getElementById('profileDrawer').classList.add('hidden'));
-  document.getElementById('profileForm').addEventListener('submit', async (e) => {
+  document.getElementById('userAccountBtn')?.addEventListener('click', () => document.getElementById('profileDrawer').classList.remove('hidden'));
+  document.getElementById('closeProfileDrawerBtn')?.addEventListener('click', () => document.getElementById('profileDrawer').classList.add('hidden'));
+  document.getElementById('profileDrawerBackdrop')?.addEventListener('click', () => document.getElementById('profileDrawer').classList.add('hidden'));
+  document.getElementById('profileForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!currentUser) return;
     const { data, error } = await supabaseClient.from('citizen_profiles').upsert({
@@ -1550,44 +1579,43 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, { onConflict: 'id' }).select().single();
     if (!error) { currentProfile = data; updateAuthUI(); fetchLeaderboard(); showToast('Profile updated!', 'success'); }
   });
-  document.getElementById('logoutBtn').addEventListener('click', async () => {
+  document.getElementById('logoutBtn')?.addEventListener('click', async () => {
     await supabaseClient.auth.signOut();
     currentUser = null; currentProfile = null;
     document.getElementById('profileDrawer').classList.add('hidden');
     if (activeFeedTab === 'MINE') setFeedTab('ALL');
     updateAuthUI(); renderFilteredView();
   });
-  document.getElementById('viewMyReportsFromProfileBtn').addEventListener('click', () => {
+  document.getElementById('viewMyReportsFromProfileBtn')?.addEventListener('click', () => {
     document.getElementById('profileDrawer').classList.add('hidden');
     enterAppDashboard('issues'); setFeedTab('MINE');
   });
-  document.getElementById('shareMyHeroCardBtn').addEventListener('click', () => {
+  document.getElementById('shareMyHeroCardBtn')?.addEventListener('click', () => {
     document.getElementById('profileDrawer').classList.add('hidden');
     openHeroCardModal({ userId: currentUser?.id || '', name: getDisplayNameForUser(), points: currentProfile?.points ?? 0, town: currentProfile?.home_zone || 'Qasimabad' });
   });
 
-  document.getElementById('closeHeroCardModalBtn').addEventListener('click', closeHeroCardModal);
-  document.getElementById('shareHeroImageBtn').addEventListener('click', shareCurrentHeroCardPng);
-  document.getElementById('downloadHeroImageBtn').addEventListener('click', downloadCurrentHeroCardPng);
+  document.getElementById('closeHeroCardModalBtn')?.addEventListener('click', closeHeroCardModal);
+  document.getElementById('shareHeroImageBtn')?.addEventListener('click', shareCurrentHeroCardPng);
+  document.getElementById('downloadHeroImageBtn')?.addEventListener('click', downloadCurrentHeroCardPng);
 
-  document.getElementById('tabAllReports').addEventListener('click', () => setFeedTab('ALL'));
-  document.getElementById('tabMyReports').addEventListener('click', () => setFeedTab('MINE'));
+  document.getElementById('tabAllReports')?.addEventListener('click', () => setFeedTab('ALL'));
+  document.getElementById('tabMyReports')?.addEventListener('click', () => setFeedTab('MINE'));
   document.querySelectorAll('.status-pill').forEach((b) => b.addEventListener('click', () => selectStatusPill(b.getAttribute('data-status'))));
-  document.getElementById('townFilterSelect').addEventListener('change', renderFilteredView);
-  document.getElementById('sortFilterSelect').addEventListener('change', renderFilteredView);
-  document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+  document.getElementById('townFilterSelect')?.addEventListener('change', renderFilteredView);
+  document.getElementById('sortFilterSelect')?.addEventListener('change', renderFilteredView);
+  document.getElementById('clearFiltersBtn')?.addEventListener('click', () => {
     document.getElementById('townFilterSelect').value = 'ALL';
     document.getElementById('sortFilterSelect').value = 'priority';
     selectedCategory = 'ALL'; renderCategoryPills(); selectStatusPill('ALL');
   });
 
-  document.getElementById('loadMoreBtn').addEventListener('click', loadMoreReports);
-  document.getElementById('recenterMapBtn').addEventListener('click', () => mainMap?.flyTo(HYD_CENTER, 13, { duration: 0.5 }));
-  document.getElementById('refreshBtn').addEventListener('click', () => { fetchReports(true); fetchLeaderboard(); });
+  document.getElementById('loadMoreBtn')?.addEventListener('click', loadMoreReports);
+  document.getElementById('recenterMapBtn')?.addEventListener('click', () => mainMap?.flyTo(HYD_CENTER, 13, { duration: 0.5 }));
+  document.getElementById('refreshBtn')?.addEventListener('click', () => { fetchReports(true); fetchLeaderboard(); });
 
-  document.getElementById('openReportModalBtn').addEventListener('click', openReportModal);
-  document.getElementById('closeReportModalBtn').addEventListener('click', closeReportModal);
-  document.getElementById('retakePhotoBtn').addEventListener('click', () => {
+  document.getElementById('closeReportModalBtn')?.addEventListener('click', closeReportModal);
+  document.getElementById('retakePhotoBtn')?.addEventListener('click', () => {
     compressedReportImage = null;
     document.getElementById('photoPreviewWrap').classList.add('hidden');
     document.getElementById('photoButtonsWrap').classList.remove('hidden');
@@ -1604,15 +1632,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('photoPreviewWrap').classList.remove('hidden');
     } catch (err) { showToast(err.message, 'error'); }
   };
-  document.getElementById('reportPhotoInputCamera').addEventListener('change', onReportFile);
-  document.getElementById('reportPhotoInputFile').addEventListener('change', onReportFile);
-  document.getElementById('detectGpsBtn').addEventListener('click', detectGPS);
-  document.getElementById('togglePickerMapBtn').addEventListener('click', () => {
+  document.getElementById('reportPhotoInputCamera')?.addEventListener('change', onReportFile);
+  document.getElementById('reportPhotoInputFile')?.addEventListener('change', onReportFile);
+  document.getElementById('detectGpsBtn')?.addEventListener('click', detectGPS);
+  document.getElementById('togglePickerMapBtn')?.addEventListener('click', () => {
     initOrUpdatePickerMap(parseFloat(document.getElementById('reportLat').value) || HYD_CENTER[0], parseFloat(document.getElementById('reportLng').value) || HYD_CENTER[1]);
   });
-  document.getElementById('reportForm').addEventListener('submit', handleReportSubmit);
+  document.getElementById('reportForm')?.addEventListener('submit', handleReportSubmit);
 
-  document.getElementById('closeResolveModalBtn').addEventListener('click', closeResolveModal);
+  document.getElementById('closeResolveModalBtn')?.addEventListener('click', closeResolveModal);
   const onResolveFile = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     try {
@@ -1623,24 +1651,39 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('submitResolveBtn').disabled = false;
     } catch (err) { showToast(err.message, 'error'); }
   };
-  document.getElementById('resolvePhotoInputCamera').addEventListener('change', onResolveFile);
-  document.getElementById('resolvePhotoInputFile').addEventListener('change', onResolveFile);
-  document.getElementById('resolveForm').addEventListener('submit', handleResolveSubmit);
+  document.getElementById('resolvePhotoInputCamera')?.addEventListener('change', onResolveFile);
+  document.getElementById('resolvePhotoInputFile')?.addEventListener('change', onResolveFile);
+  document.getElementById('resolveForm')?.addEventListener('submit', handleResolveSubmit);
 
-  document.getElementById('closeComplaintModalBtn').addEventListener('click', closeComplaintModal);
-  document.getElementById('copyComplaintBtn').addEventListener('click', async () => {
+  document.getElementById('closeComplaintModalBtn')?.addEventListener('click', closeComplaintModal);
+  document.getElementById('copyComplaintBtn')?.addEventListener('click', async () => {
     const txt = document.getElementById('complaintLetterText').value;
     try { await navigator.clipboard.writeText(txt); showToast('Official complaint copied!', 'success'); }
     catch { document.getElementById('complaintLetterText').select(); document.execCommand('copy'); showToast('Copied!', 'success'); }
   });
-  document.getElementById('complaintLetterText').addEventListener('input', (e) => {
+  document.getElementById('complaintLetterText')?.addEventListener('input', (e) => {
     document.getElementById('sendComplaintWhatsAppBtn').href = `https://wa.me/?text=${encodeURIComponent(e.target.value)}`;
   });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeAuthModal(); closeReportModal(); closeResolveModal(); closeComplaintModal(); closeHeroCardModal(); closeInstallAppModal(); closeAdminModal();
-      document.getElementById('profileDrawer').classList.add('hidden');
+      document.getElementById('profileDrawer')?.classList.add('hidden');
     }
   });
+
+  if (new URLSearchParams(window.location.search).get('admin') === '1') {
+    openAdminModal();
+  }
+
+  // Non-blocking Auth & Data Load
+  try {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    await syncUserSession(session);
+    supabaseClient.auth.onAuthStateChange((_ev, s) => setTimeout(() => syncUserSession(s), 0));
+  } catch (err) {
+    console.warn('Auth init warning:', err);
+  }
+
+  await Promise.all([fetchReports(false), fetchLeaderboard()]);
 });

@@ -32,14 +32,11 @@ body {
   background: var(--brand-emerald);
 }
 
-/* Editorial Heritage Hero Backdrop (Zero External Image Failure) */
+/* Solid Deep Forest Emerald & Slate Gradient Hero */
 .heritage-hero {
-  background-color: #0f172a;
-  background-image:
-    linear-gradient(125deg, rgba(2, 6, 23, 0.92) 0%, rgba(4, 120, 87, 0.82) 55%, rgba(6, 78, 59, 0.9) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 420'%3E%3Cpath fill='%23ffffff' fill-opacity='0.06' d='M0 360h90v-85h24v-25h18v25h22v85h70V245h30l25-45 25 45h30v115h80V220h28v-40h16v40h28v140h95V255h45l35-55 35 55h45v105h110V210h24v-45h20v45h24v150h120V265h50l30-45 30 45h50v95h140v60H0z'/%3E%3C/svg%3E");
-  background-size: cover;
-  background-position: center bottom;
+  background-color: #064e3b;
+  background-image: linear-gradient(135deg, #064e3b 0%, #0f172a 100%);
+  color: #ffffff;
 }
 
 .civic-card {
