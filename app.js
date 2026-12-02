@@ -1780,3 +1780,67 @@ window.enterLandingView = function() {
 
 // Keep landing page counters & recent reports grid synced
 setInterval(syncAllLandingData, 1200);
+
+/* === SURGICAL MAP PINS & LOCATE PIN FIX === */
+window.hydCustomMarkerLayer = null;
+window.hydMarkersById = {};
+
+window.renderMapMarkers = function() {
+  if (typeof mainMap === 'undefined' || !mainMap) return;
+  if (!window.hydCustomMarkerLayer) {
+    window.hydCustomMarkerLayer = L.layerGroup().addTo(mainMap);
+  }
+  window.hydCustomMarkerLayer.clearLayers();
+  window.hydMarkersById = {};
+
+  const list = (typeof getFilteredReports === 'function') ? getFilteredReports() : (typeof allReports !== 'undefined' ? allReports : []);
+  const bounds = [];
+
+  list.forEach((r) => {
+    const lat = parseFloat(r.lat ?? r.latitude);
+    const lng = parseFloat(r.lng ?? r.longitude);
+    if (isNaN(lat) || isNaN(lng) || (lat === 0 && lng === 0)) return;
+
+    const isResolved = r.status === 'resolved' || Boolean(r.resolved_image_url);
+    const isVerified = (r.confirmations || r.upvotes || 0) > 0;
+    const pinColor = isResolved ? '#059669' : (isVerified ? '#D97706' : '#EF4444');
+
+    const pinHtml = `<div style="width:26px;height:26px;background:${pinColor};border:3px solid #ffffff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 4px 10px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;"><div style="width:8px;height:8px;background:#fff;border-radius:50%;transform:rotate(45deg);"></div></div>`;
+    const icon = L.divIcon({ html: pinHtml, className: '', iconSize:, iconAnchor:, popupAnchor: [0, -26] });
+
+    const imgUrl = r.resolved_image_url || r.image_url || '';
+    const popupHtml = `
+      <div style="min-width:190px;font-family:'Plus Jakarta Sans',sans-serif;">
+        ${imgUrl ? `<img src="${imgUrl}" style="width:100%;height:95px;object-fit:cover;border-radius:8px;margin-bottom:6px;" />` : ''}
+        <div style="font-size:11px;font-weight:700;color:${pinColor};text-transform:uppercase;">${r.category || 'Civic Issue'} • ${isResolved ? 'Resolved' : 'Reported'}</div>
+        <div style="font-size:13px;font-weight:700;color:#0f172a;margin:2px 0;">${r.town || r.zone || 'Hyderabad'}</div>
+        <div style="font-size:11px;color:#475569;margin-bottom:6px;">${(r.address || r.description || '').slice(0, 65)}</div>
+        <button type="button" onclick="if(typeof scrollToReportCard==='function')scrollToReportCard('${r.id}')" style="width:100%;background:#059669;color:#fff;border:none;padding:5px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">View Report Card ↓</button>
+      </div>`;
+
+    const marker = L.marker([lat, lng], { icon }).bindPopup(popupHtml);
+    marker.addTo(window.hydCustomMarkerLayer);
+    window.hydMarkersById[String(r.id)] = marker;
+    bounds.push([lat, lng]);
+  });
+
+  if (bounds.length > 0 && !window._hydInitialBoundsFitted) {
+    window._hydInitialBoundsFitted = true;
+    mainMap.fitBounds(bounds, { padding:, maxZoom: 14 });
+  }
+};
+
+window.focusReportOnMap = function(reportId) {
+  if (typeof enterAppDashboard === 'function') enterAppDashboard('issues');
+  setTimeout(() => {
+    if (typeof mainMap !== 'undefined' && mainMap) mainMap.invalidateSize();
+    window.renderMapMarkers();
+    const marker = window.hydMarkersById[String(reportId)];
+    if (marker && mainMap) {
+      const ll = marker.getLatLng();
+      mainMap.flyTo(ll, 16, { duration: 0.7 });
+      marker.openPopup();
+      document.getElementById('hyderabadMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, 200);
+};
