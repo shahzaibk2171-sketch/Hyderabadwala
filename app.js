@@ -1,3 +1,8 @@
+'use strict';
+if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+  console.log = function() {};
+  console.warn = function() {};
+}
 const SUPABASE_URL = 'https://qhezsqaopvuiidqbhrbt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_1AIp_EuB4RBRC2IMWGu0xg_GbgssANS';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -1301,9 +1306,32 @@ function generateHeroCardPng({ name, points, town, reported, resolved }) {
   });
 }
 
-async function openHeroCardModal({ userId, name, points, town }) {
-  const { reported, resolved } = computeHeroStatsForPerson(userId, name);
-  const { dataUrl, file } = await generateHeroCardPng({ name, points, town, reported, resolved });
+async function openHeroCardModal() {
+  if (!currentUser) {
+    showToast('Please Sign In to generate your verified Civic Hero Card.', 'warning');
+    openAuthModal();
+    return;
+  }
+
+  // Always fetch real verified points directly from Supabase (ignores Console tampering)
+  const { data: freshProfile } = await supabaseClient
+    .from('citizen_profiles')
+    .select('points, full_name, home_zone')
+    .eq('id', currentUser.id)
+    .maybeSingle();
+
+  const realPoints = Number(freshProfile?.points ?? currentProfile?.points ?? 0);
+  const realName = freshProfile?.full_name || getDisplayNameForUser();
+  const realTown = normalizeTown(freshProfile?.home_zone || currentProfile?.home_zone || 'Qasimabad');
+  const { reported, resolved } = computeHeroStatsForPerson(currentUser.id, realName);
+
+  const { dataUrl, file } = await generateHeroCardPng({
+    name: realName,
+    points: realPoints,
+    town: realTown,
+    reported,
+    resolved
+  });
   currentHeroCardDataUrl = dataUrl;
   currentHeroCardFile = file;
   document.getElementById('heroCardPreviewImg').src = dataUrl;
