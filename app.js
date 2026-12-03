@@ -178,9 +178,119 @@ function isResolvedStatus(st) {
 }
 
 function getRankInfo(points = 0) {
-  if (points >= 150) return { label: 'Gold Civic Hero', badgeClass: 'bg-yellow-100 text-yellow-900 border-yellow-300', icon: '★' };
-  if (points >= 50) return { label: 'Silver Guardian', badgeClass: 'bg-slate-100 text-slate-800 border-slate-300', icon: '◆' };
-  return { label: 'Bronze Scout', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200', icon: '▲' };
+  const pts = Number(points) || 0;
+  if (pts >= 2500) {
+    return {
+      tier: 'sovereign',
+      label: 'Sovereign Civic Patron',
+      range: '2,500+ Pts',
+      badgeClass: 'bg-emerald-950 text-amber-300 border-amber-400',
+      icon: '👑',
+      bgOuter: '#042F2E',
+      bgCard: '#064E3B',
+      headerGrad: ['#065F46', '#022C22'],
+      accent: '#FBBF24',
+      accentSoft: 'rgba(251, 191, 36, 0.16)',
+      textMain: '#FFFFFF',
+      textMuted: '#A7F3D0',
+      boxBg: 'rgba(2, 44, 34, 0.85)',
+      boxBorder: '#F59E0B',
+      isDark: true
+    };
+  }
+  if (pts >= 1000) {
+    return {
+      tier: 'diamond',
+      label: 'Diamond Legend',
+      range: '1,000–2,499 Pts',
+      badgeClass: 'bg-sky-950 text-cyan-300 border-cyan-400',
+      icon: '💎',
+      bgOuter: '#090D16',
+      bgCard: '#0F172A',
+      headerGrad: ['#0284C7', '#1E1B4B'],
+      accent: '#38BDF8',
+      accentSoft: 'rgba(56, 189, 248, 0.16)',
+      textMain: '#F8FAFC',
+      textMuted: '#BAE6FD',
+      boxBg: 'rgba(15, 23, 42, 0.9)',
+      boxBorder: '#38BDF8',
+      isDark: true
+    };
+  }
+  if (pts >= 500) {
+    return {
+      tier: 'platinum',
+      label: 'Platinum Champion',
+      range: '500–999 Pts',
+      badgeClass: 'bg-slate-900 text-slate-100 border-slate-400',
+      icon: '💠',
+      bgOuter: '#111827',
+      bgCard: '#1E293B',
+      headerGrad: ['#475569', '#0F172A'],
+      accent: '#E2E8F0',
+      accentSoft: 'rgba(226, 232, 240, 0.14)',
+      textMain: '#FFFFFF',
+      textMuted: '#CBD5E1',
+      boxBg: 'rgba(15, 23, 42, 0.85)',
+      boxBorder: '#94A3B8',
+      isDark: true
+    };
+  }
+  if (pts >= 150) {
+    return {
+      tier: 'gold',
+      label: 'Gold Civic Hero',
+      range: '150–499 Pts',
+      badgeClass: 'bg-amber-100 text-amber-900 border-amber-400',
+      icon: '★',
+      bgOuter: '#FFFBEB',
+      bgCard: '#FFFFFF',
+      headerGrad: ['#D97706', '#92400E'],
+      accent: '#B45309',
+      accentSoft: '#FEF3C7',
+      textMain: '#0F172A',
+      textMuted: '#78350F',
+      boxBg: '#FFFBEB',
+      boxBorder: '#F59E0B',
+      isDark: false
+    };
+  }
+  if (pts >= 50) {
+    return {
+      tier: 'silver',
+      label: 'Silver Guardian',
+      range: '50–149 Pts',
+      badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
+      icon: '◆',
+      bgOuter: '#F1F5F9',
+      bgCard: '#FFFFFF',
+      headerGrad: ['#475569', '#334155'],
+      accent: '#334155',
+      accentSoft: '#F1F5F9',
+      textMain: '#0F172A',
+      textMuted: '#475569',
+      boxBg: '#F8FAFC',
+      boxBorder: '#CBD5E1',
+      isDark: false
+    };
+  }
+  return {
+    tier: 'bronze',
+    label: 'Bronze Scout',
+    range: '0–49 Pts',
+    badgeClass: 'bg-orange-50 text-amber-900 border-amber-300',
+    icon: '▲',
+    bgOuter: '#FDF8F6',
+    bgCard: '#FFFFFF',
+    headerGrad: ['#9A3412', '#7C2D12'],
+    accent: '#9A3412',
+    accentSoft: '#FFEDD5',
+    textMain: '#0F172A',
+    textMuted: '#7C2D12',
+    boxBg: '#FFF7ED',
+    boxBorder: '#FDBA74',
+    isDark: false
+  };
 }
 
 function getConfirmedIds() {
@@ -1023,82 +1133,169 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 
 function generateHeroCardPng({ name, points, town, reported, resolved }) {
   const canvas = document.createElement('canvas');
-  canvas.width = 1080; canvas.height = 1080;
+  canvas.width = 1080;
+  canvas.height = 1080;
   const ctx = canvas.getContext('2d');
   const rank = getRankInfo(points);
 
-  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, 1080, 1080);
-  ctx.fillStyle = '#FAFAF9'; drawRoundedRect(ctx, 36, 36, 1008, 1008, 40); ctx.fill();
-  ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 3; ctx.stroke();
+  // Outer Luxury Canvas
+  ctx.fillStyle = rank.bgOuter;
+  ctx.fillRect(0, 0, 1080, 1080);
 
-  ctx.save(); drawRoundedRect(ctx, 36, 36, 1008, 300, 40); ctx.clip();
-  const grad = ctx.createLinearGradient(36, 36, 1044, 336);
-  grad.addColorStop(0, '#059669'); grad.addColorStop(1, '#047857');
-  ctx.fillStyle = grad; ctx.fillRect(36, 36, 1008, 300);
-  ctx.fillStyle = 'rgba(255,255,255,0.09)';
-  ctx.beginPath(); ctx.arc(950, 90, 170, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(140, 310, 130, 0, Math.PI * 2); ctx.fill();
+  // Main Card Base
+  ctx.fillStyle = rank.bgCard;
+  drawRoundedRect(ctx, 36, 36, 1008, 1008, 42);
+  ctx.fill();
+  ctx.strokeStyle = rank.boxBorder;
+  ctx.lineWidth = rank.isDark ? 4 : 3;
+  ctx.stroke();
+
+  // Inner Double Ornamental Border for High Tiers
+  if (rank.isDark || rank.tier === 'gold') {
+    ctx.strokeStyle = rank.accent;
+    ctx.lineWidth = 1.5;
+    drawRoundedRect(ctx, 50, 50, 980, 980, 34);
+    ctx.stroke();
+  }
+
+  // Premium Top Banner
+  ctx.save();
+  drawRoundedRect(ctx, 36, 36, 1008, 310, 42);
+  ctx.clip();
+  const grad = ctx.createLinearGradient(36, 36, 1044, 346);
+  grad.addColorStop(0, rank.headerGrad[0]);
+  grad.addColorStop(1, rank.headerGrad[1]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(36, 36, 1008, 310);
+
+  // Geometric Luxury Facets / Glow Rings
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  ctx.beginPath(); ctx.arc(960, 95, 190, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(130, 320, 145, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(960, 95, 135, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
 
-  ctx.fillStyle = 'rgba(255,255,255,0.2)'; drawRoundedRect(ctx, 92, 86, 620, 56, 28); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#FFFFFF'; ctx.font = '700 22px "JetBrains Mono", monospace'; ctx.textBaseline = 'middle';
-  ctx.fillText('HYDERABADWALA — OFFICIAL CIVIC HERO', 120, 114);
-  ctx.fillStyle = '#ECFDF5'; ctx.font = '800 44px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Certificate of Civic Action', 92, 206);
-  ctx.fillStyle = '#D1FAE5'; ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(`Hyderabad, Sindh • ${normalizeTown(town)}`, 92, 260);
+  // Top Header Pill
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  drawRoundedRect(ctx, 88, 84, 650, 54, 27);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 21px "JetBrains Mono", monospace';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(`HYDERABADWALA • ${rank.tier.toUpperCase()} EDITION`, 116, 111);
 
-  ctx.fillStyle = '#FFFFFF'; drawRoundedRect(ctx, 84, 384, 912, 240, 28); ctx.fill();
-  ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 2.5; ctx.stroke();
-  ctx.fillStyle = '#64748B'; ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.fillText('AWARDED TO CITIZEN', 126, 434);
+  // Certificate Title
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 46px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('Certificate of Civic Honor', 88, 206);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(`Hyderabad, Sindh • ${normalizeTown(town)}`, 88, 262);
 
-  let fs = 54; ctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`;
-  while (ctx.measureText(name).width > 820 && fs > 32) { fs -= 2; ctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`; }
-  ctx.fillStyle = '#0F172A'; ctx.fillText(name, 126, 498);
+  // Citizen Identity Plate
+  ctx.fillStyle = rank.boxBg;
+  drawRoundedRect(ctx, 84, 384, 912, 244, 28);
+  ctx.fill();
+  ctx.strokeStyle = rank.boxBorder;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
 
-  const rankText = `${rank.icon}  ${rank.label.toUpperCase()}`;
-  ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
-  const rw = Math.min(460, ctx.measureText(rankText).width + 64);
-  ctx.fillStyle = '#ECFDF5'; drawRoundedRect(ctx, 126, 544, rw, 52, 26); ctx.fill();
-  ctx.strokeStyle = '#059669'; ctx.lineWidth = 2.5; ctx.stroke();
-  ctx.fillStyle = '#059669'; ctx.fillText(rankText, 158, 570);
+  ctx.fillStyle = rank.isDark ? rank.textMuted : '#64748B';
+  ctx.font = '700 20px "JetBrains Mono", monospace';
+  ctx.fillText('AWARDED TO CITIZEN HERO', 126, 434);
 
+  let fs = 54;
+  ctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`;
+  while (ctx.measureText(name).width > 820 && fs > 32) {
+    fs -= 2;
+    ctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`;
+  }
+  ctx.fillStyle = rank.textMain;
+  ctx.fillText(name, 126, 498);
+
+  // Rank Pill + Range
+  const rankText = `${rank.icon}  ${rank.label.toUpperCase()} (${rank.range})`;
+  ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
+  const rw = Math.min(820, ctx.measureText(rankText).width + 64);
+  ctx.fillStyle = rank.accentSoft;
+  drawRoundedRect(ctx, 126, 544, rw, 52, 26);
+  ctx.fill();
+  ctx.strokeStyle = rank.accent;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.fillStyle = rank.accent;
+  ctx.fillText(rankText, 158, 570);
+
+  // 3 Stats Boxes
   [
-    { label: 'TOTAL POINTS', val: String(points), col: '#059669', bg: '#ECFDF5', br: '#A7F3D0' },
-    { label: 'ISSUES REPORTED', val: String(reported), col: '#0F172A', bg: '#FFFFFF', br: '#E2E8F0' },
-    { label: 'ISSUES RESOLVED', val: String(resolved), col: '#047857', bg: '#FFFFFF', br: '#E2E8F0' }
+    { label: 'CIVIC POINTS', val: String(points), col: rank.accent },
+    { label: 'ISSUES REPORTED', val: String(reported), col: rank.textMain },
+    { label: 'ISSUES RESOLVED', val: String(resolved), col: rank.isDark ? '#34D399' : '#059669' }
   ].forEach((s, i) => {
     const bx = 84 + i * 313;
-    ctx.fillStyle = s.bg; drawRoundedRect(ctx, bx, 660, 286, 186, 24); ctx.fill();
-    ctx.strokeStyle = s.br; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.fillStyle = '#64748B'; ctx.font = '700 18px "JetBrains Mono", monospace';
-    ctx.fillText(s.label, bx + 143, 712);
-    ctx.fillStyle = s.col; ctx.font = '800 66px "JetBrains Mono", monospace';
-    ctx.fillText(s.val, bx + 143, 786);
+    ctx.fillStyle = rank.boxBg;
+    drawRoundedRect(ctx, bx, 662, 286, 186, 24);
+    ctx.fill();
+    ctx.strokeStyle = rank.boxBorder;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = rank.isDark ? rank.textMuted : '#64748B';
+    ctx.font = '700 18px "JetBrains Mono", monospace';
+    ctx.fillText(s.label, bx + 143, 714);
+    ctx.fillStyle = s.col;
+    ctx.font = '800 64px "JetBrains Mono", monospace';
+    ctx.fillText(s.val, bx + 143, 788);
   });
 
-  ctx.save(); ctx.translate(890, 930); ctx.rotate(-0.14);
-  ctx.strokeStyle = '#059669'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke();
-  ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
-  ctx.setLineDash([]); ctx.fillStyle = '#059669'; ctx.textAlign = 'center';
-  ctx.font = '800 14px "JetBrains Mono", monospace'; ctx.fillText('VERIFIED', 0, -14);
-  ctx.font = '800 26px "Plus Jakarta Sans", sans-serif'; ctx.fillText('✓', 0, 12);
-  ctx.font = '700 12px "JetBrains Mono", monospace'; ctx.fillText('CIVIC SEAL', 0, 34);
+  // Official Tier Seal
+  ctx.save();
+  ctx.translate(892, 932);
+  ctx.rotate(-0.14);
+  ctx.strokeStyle = rank.accent;
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([6, 5]);
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = rank.accent;
+  ctx.textAlign = 'center';
+  ctx.font = '800 13px "JetBrains Mono", monospace';
+  ctx.fillText(rank.tier.toUpperCase(), 0, -16);
+  ctx.font = '800 26px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('✓', 0, 12);
+  ctx.font = '700 11px "JetBrains Mono", monospace';
+  ctx.fillText('VERIFIED HERO', 0, 34);
   ctx.restore();
 
-  ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(84, 886); ctx.lineTo(790, 886); ctx.stroke();
-  ctx.textAlign = 'left'; ctx.fillStyle = '#059669'; ctx.font = '800 28px "JetBrains Mono", monospace';
-  ctx.fillText('hyderabadwala.vercel.app', 84, 932);
-  ctx.fillStyle = '#64748B'; ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(`Independent Civic Platform • ${new Date().toLocaleDateString('en-PK')}`, 84, 974);
+  // Footer
+  ctx.strokeStyle = rank.boxBorder;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(84, 888);
+  ctx.lineTo(790, 888);
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = rank.accent;
+  ctx.font = '800 28px "JetBrains Mono", monospace';
+  ctx.fillText('hyderabadwala.vercel.app', 84, 934);
+  ctx.fillStyle = rank.isDark ? rank.textMuted : '#64748B';
+  ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(`Independent Civic Platform • ${new Date().toLocaleDateString('en-PK')}`, 84, 976);
 
   return new Promise((resolve) => {
     canvas.toBlob((blob) => {
       resolve({
         dataUrl: canvas.toDataURL('image/png'),
-        file: new File([blob], 'Hyderabadwala-Hero-Card.png', { type: 'image/png' })
+        file: new File([blob], `Hyderabadwala-${rank.tier}-Hero-Card.png`, { type: 'image/png' })
       });
     }, 'image/png');
   });
