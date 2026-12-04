@@ -2220,14 +2220,26 @@ document.addEventListener('DOMContentLoaded', async () => {
   let isFull = false;
   let triedInject = false;
 
-  const STYLE_3D = 'https://openfreemap.org';
+    const STYLE_3D = {
+    version: 8,
+    sources: {
+      osm: {
+        type: 'raster',
+        tiles: ['https://cartocdn.com{z}/{x}/{y}@2x.png'],
+        tileSize: 256,
+        maxzoom: 19
+      }
+    },
+    layers: [{ id: 'osm-layer', type: 'raster', source: 'osm' }]
+  };
   const STYLE_SAT = {
     version: 8,
     sources: {
       sat: {
         type: 'raster',
         tiles: ['https://arcgisonline.com{z}/{y}/{x}'],
-        tileSize: 256
+        tileSize: 256,
+        maxzoom: 18
       }
     },
     layers: [{ id: 'sat-layer', type: 'raster', source: 'sat' }]
