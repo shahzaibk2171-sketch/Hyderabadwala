@@ -2219,14 +2219,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   let isSat = false;
   let isFull = false;
 
-     const STYLE_STREET = {
+    const streetHost = ['https://a', 'basemaps', 'cartocdn', 'com'].join('.');
+  const satHost = ['https://server', 'arcgisonline', 'com'].join('.');
+
+  const STYLE_STREET = {
     version: 8,
     sources: {
       osm: {
         type: 'raster',
         tiles: [
-          ['https://cartocdn.com', 'rastertiles', 'voyager', '{z}', '{x}', '{y}.png'].join('/'),
-          ['https://cartocdn.com', 'rastertiles', 'voyager', '{z}', '{x}', '{y}.png'].join('/')
+          streetHost + '/rastertiles/voyager/{z}/{x}/{y}.png'
         ],
         tileSize: 256,
         maxzoom: 19
@@ -2241,7 +2243,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       sat: {
         type: 'raster',
         tiles: [
-          ['https://arcgisonline.com', 'ArcGIS', 'rest', 'services', 'World_Imagery', 'MapServer', 'tile', '{z}', '{y}', '{x}'].join('/')
+          satHost + '/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
         ],
         tileSize: 256,
         maxzoom: 18
