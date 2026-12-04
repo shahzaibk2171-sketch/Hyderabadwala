@@ -2211,27 +2211,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (e.key === 'Escape' && isMapFullScreen) window.toggleHyderabadFullMap();
   });
 })();
-/* === SAFE 3D MAPLIBRE GL + OPENFREEMAP + SATELLITE (NEVER WHITE SCREEN) === */
-(function initTrue3DHyderabadMap() {
+/* === UNIFIED 3D MAPLIBRE ENGINE (ZERO LEAFLET MIXTURE, NEVER WHITE) === */
+(function initUnified3DMap() {
   let map3D = null;
   let markers3D = [];
   let markerLookup = {};
   let isSat = false;
   let isFull = false;
-  let triedInject = false;
 
-    const STYLE_3D = {
+  const STYLE_STREET = {
     version: 8,
     sources: {
       osm: {
         type: 'raster',
-        tiles: ['https://cartocdn.com{z}/{x}/{y}@2x.png'],
+        tiles: [
+          'https://openstreetmap.org{z}/{x}/{y}.png',
+          'https://openstreetmap.org{z}/{x}/{y}.png'
+        ],
         tileSize: 256,
         maxzoom: 19
       }
     },
     layers: [{ id: 'osm-layer', type: 'raster', source: 'osm' }]
   };
+
   const STYLE_SAT = {
     version: 8,
     sources: {
@@ -2245,34 +2248,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     layers: [{ id: 'sat-layer', type: 'raster', source: 'sat' }]
   };
 
-  function injectMapLibreOnce() {
-    if (typeof maplibregl !== 'undefined' || triedInject) return;
-    triedInject = true;
-
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = 'https://unpkg.com';
-    document.head.appendChild(css);
-
-    const s1 = document.createElement('script');
-    s1.src = 'https://unpkg.com';
-    s1.onerror = () => {
-      const s2 = document.createElement('script');
-      s2.src = 'https://jsdelivr.net';
-      document.head.appendChild(s2);
-    };
-    document.head.appendChild(s1);
-  }
-
   function boot3DMap() {
     const el = document.getElementById('hyderabadMap');
     if (!el || el.offsetParent === null) return;
-    if (typeof maplibregl === 'undefined') {
-      injectMapLibreOnce();
-      return; // Keep Leaflet intact until MapLibre is 100% loaded!
+    if (typeof maplibregl === 'undefined') return;
+    if (map3D) {
+      map3D.resize();
+      return;
     }
-    if (map3D) return;
 
+    // Permanently destroy 2D Leaflet
     if (typeof mainMap !== 'undefined' && mainMap) {
       try { mainMap.off(); mainMap.remove(); } catch (_) {}
       mainMap = null;
@@ -2285,7 +2270,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     map3D = new maplibregl.Map({
       container: 'hyderabadMap',
-      style: STYLE_3D,
+      style: STYLE_STREET,
       center: [68.3578, 25.3960],
       zoom: 15,
       pitch: 58,
@@ -2316,11 +2301,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const satBtn = mkBtn('🛰 Satellite', '#0f172a', () => {
       isSat = !isSat;
-      satBtn.textContent = isSat ? '🏙 3D Buildings' : '🛰 Satellite';
+      satBtn.textContent = isSat ? '🏙 3D Street' : '🛰 Satellite';
       satBtn.style.background = isSat ? '#d97706' : '#0f172a';
-      map3D.setStyle(isSat ? STYLE_SAT : STYLE_3D);
-      map3D.easeTo({ pitch: isSat ? 25 : 58, duration: 600 });
-      setTimeout(render3DPins, 500);
+      map3D.setStyle(isSat ? STYLE_SAT : STYLE_STREET);
+      map3D.easeTo({ pitch: isSat ? 25 : 58, duration: 500 });
+      setTimeout(render3DPins, 400);
     });
 
     const fullBtn = mkBtn('⛶ Full Screen', '#059669', () => {
@@ -2351,7 +2336,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       map3D.resize();
       render3DPins();
     });
-    setTimeout(() => { if (map3D) { map3D.resize(); render3DPins(); } }, 600);
+    setTimeout(() => { if (map3D) { map3D.resize(); render3DPins(); } }, 500);
   }
 
   function render3DPins() {
@@ -2392,13 +2377,31 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  injectMapLibreOnce();
+  // Permanently override ALL Leaflet functions so Leaflet can never come back
+  window.initMainMap = boot3DMap;
+  window.renderMapMarkers = render3DPins;
+  window.focusReportOnMap = function(reportId) {
+    if (typeof enterAppDashboard === 'function') enterAppDashboard('issues');
+    setTimeout(() => {
+      boot3DMap();
+      render3DPins();
+      const item = markerLookup[String(reportId)];
+      if (item && map3D) {
+        map3D.resize();
+        map3D.flyTo({ center: [item.lng, item.lat], zoom: 17.2, pitch: 60, duration: 900 });
+        item.mk.togglePopup();
+        document.getElementById('mapColumnWrapper')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 250);
+  };
+
   setInterval(() => {
     const el = document.getElementById('hyderabadMap');
     if (el && el.offsetParent !== null) {
       if (!map3D) boot3DMap();
       else if (markers3D.length === 0 && Array.isArray(allReports) && allReports.length > 0) render3DPins();
     }
-  }, 700);
+  }, 600);
 })();
+
 
