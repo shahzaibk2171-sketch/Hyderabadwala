@@ -2211,8 +2211,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (e.key === 'Escape' && isMapFullScreen) window.toggleHyderabadFullMap();
   });
 })();
-/* === AUTO-LOADING 3D MAPLIBRE + OPENFREEMAP + SATELLITE === */
-(function initSelfLoading3DMap() {
+/* === CLOUDFLARE-FAST 3D MAPLIBRE + SATELLITE (ZERO WHITE SCREEN) === */
+(function initCloudflare3DMap() {
   let map3D = null;
   let markers3D = [];
   let markerLookup = {};
@@ -2233,21 +2233,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     layers: [{ id: 'sat-layer', type: 'raster', source: 'sat' }]
   };
 
-  function ensureMapLibreLoaded(callback) {
+  function loadMapLibreFromCloudflare(callback) {
     if (typeof maplibregl !== 'undefined') return callback();
     if (loadingLib) return;
     loadingLib = true;
 
-    if (!document.getElementById('maplibre-gl-css')) {
+    if (!document.getElementById('cf-maplibre-css')) {
       const link = document.createElement('link');
-      link.id = 'maplibre-gl-css';
+      link.id = 'cf-maplibre-css';
       link.rel = 'stylesheet';
-      link.href = 'https://unpkg.com';
+      link.href = 'https://cloudflare.com';
       document.head.appendChild(link);
     }
 
     const script = document.createElement('script');
-    script.src = 'https://unpkg.com';
+    script.src = 'https://cloudflare.com';
     script.onload = () => { loadingLib = false; callback(); };
     script.onerror = () => { loadingLib = false; };
     document.head.appendChild(script);
@@ -2256,9 +2256,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   function start3D() {
     const el = document.getElementById('hyderabadMap');
     if (!el || el.offsetParent === null) return;
-    if (typeof maplibregl === 'undefined') return ensureMapLibreLoaded(start3D);
+    if (typeof maplibregl === 'undefined') return loadMapLibreFromCloudflare(start3D);
     if (map3D) return;
 
+    // Only destroy Leaflet AFTER maplibregl is 100% ready (prevents white screen)
     if (typeof mainMap !== 'undefined' && mainMap) {
       try { mainMap.off(); mainMap.remove(); } catch (_) {}
       mainMap = null;
@@ -2377,8 +2378,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  window.initMainMap = start3D;
-  window.renderMapMarkers = draw3DPins;
   window.focusReportOnMap = function(reportId) {
     if (typeof enterAppDashboard === 'function') enterAppDashboard('issues');
     setTimeout(() => {
@@ -2393,6 +2392,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }, 300);
   };
+
+  // Preload library immediately on boot
+  loadMapLibreFromCloudflare(() => {});
 
   setInterval(() => {
     const el = document.getElementById('hyderabadMap');
