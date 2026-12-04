@@ -2252,10 +2252,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const el = document.getElementById('hyderabadMap');
     if (!el || el.offsetParent === null) return;
     if (typeof maplibregl === 'undefined') return;
-    if (map3D) {
-      map3D.resize();
-      return;
-    }
+    if (map3D && el.querySelector('canvas')) {
+   map3D.resize();
+   return;
+ }
+ map3D = null;
 
     // Permanently destroy 2D Leaflet
     if (typeof mainMap !== 'undefined' && mainMap) {
@@ -2403,5 +2404,3 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }, 600);
 })();
-
-
