@@ -2211,13 +2211,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (e.key === 'Escape' && isMapFullScreen) window.toggleHyderabadFullMap();
   });
 })();
-/* === FORCE-REPLACE LEAFLET WITH 3D MAPLIBRE + SATELLITE === */
-(function forceReplaceWith3DMap() {
+/* === AUTO-LOADING 3D MAPLIBRE + OPENFREEMAP + SATELLITE === */
+(function initSelfLoading3DMap() {
   let map3D = null;
   let markers3D = [];
   let markerLookup = {};
   let isSat = false;
   let isFull = false;
+  let loadingLib = false;
 
   const STYLE_3D = 'https://openfreemap.org';
   const STYLE_SAT = {
@@ -2232,17 +2233,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     layers: [{ id: 'sat-layer', type: 'raster', source: 'sat' }]
   };
 
-  function destroyLeafletAndStart3D() {
+  function ensureMapLibreLoaded(callback) {
+    if (typeof maplibregl !== 'undefined') return callback();
+    if (loadingLib) return;
+    loadingLib = true;
+
+    if (!document.getElementById('maplibre-gl-css')) {
+      const link = document.createElement('link');
+      link.id = 'maplibre-gl-css';
+      link.rel = 'stylesheet';
+      link.href = 'https://unpkg.com';
+      document.head.appendChild(link);
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com';
+    script.onload = () => { loadingLib = false; callback(); };
+    script.onerror = () => { loadingLib = false; };
+    document.head.appendChild(script);
+  }
+
+  function start3D() {
     const el = document.getElementById('hyderabadMap');
-    if (!el || typeof maplibregl === 'undefined') return;
+    if (!el || el.offsetParent === null) return;
+    if (typeof maplibregl === 'undefined') return ensureMapLibreLoaded(start3D);
     if (map3D) return;
 
-    // Completely wipe Leaflet instance & DOM classes
     if (typeof mainMap !== 'undefined' && mainMap) {
       try { mainMap.off(); mainMap.remove(); } catch (_) {}
       mainMap = null;
     }
-    el.className = 'w-full h-[420px] rounded-2xl overflow-hidden relative';
+
+    el.className = 'w-full rounded-2xl overflow-hidden relative';
+    el.style.height = '430px';
+    el.style.minHeight = '430px';
     el.innerHTML = '';
 
     map3D = new maplibregl.Map({
@@ -2257,13 +2281,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     map3D.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
 
-    const ctrlBar = document.createElement('div');
-    Object.assign(ctrlBar.style, {
+    const bar = document.createElement('div');
+    Object.assign(bar.style, {
       position: 'absolute', top: '10px', right: '10px', zIndex: '30',
       display: 'flex', gap: '6px'
     });
 
-    const makeBtn = (txt, bg, onClick) => {
+    const mkBtn = (txt, bg, fn) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = txt;
@@ -2272,19 +2296,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         borderRadius: '8px', padding: '6px 10px', fontSize: '11px',
         fontWeight: '800', cursor: 'pointer', boxShadow: '0 3px 10px rgba(0,0,0,0.3)'
       });
-      b.onclick = onClick;
+      b.onclick = fn;
       return b;
     };
 
-    const satBtn = makeBtn('🛰 Satellite', '#0f172a', () => {
+    const satBtn = mkBtn('🛰 Satellite', '#0f172a', () => {
       isSat = !isSat;
       satBtn.textContent = isSat ? '🏙 3D Buildings' : '🛰 Satellite';
       map3D.setStyle(isSat ? STYLE_SAT : STYLE_3D);
       map3D.setPitch(isSat ? 20 : 55);
-      setTimeout(draw3DMarkers, 500);
+      setTimeout(draw3DPins, 500);
     });
 
-    const fullBtn = makeBtn('⛶ Full Screen', '#059669', () => {
+    const fullBtn = mkBtn('⛶ Full Screen', '#059669', () => {
       const wrap = document.getElementById('mapColumnWrapper') || el;
       isFull = !isFull;
       if (isFull) {
@@ -2297,21 +2321,25 @@ document.addEventListener('DOMContentLoaded', async () => {
       } else {
         wrap.setAttribute('style', wrap.dataset.old || '');
         el.setAttribute('style', el.dataset.old || '');
+        el.style.height = '430px';
         document.body.style.overflow = '';
         fullBtn.textContent = '⛶ Full Screen';
       }
       setTimeout(() => map3D.resize(), 150);
     });
 
-    ctrlBar.appendChild(satBtn);
-    ctrlBar.appendChild(fullBtn);
-    el.appendChild(ctrlBar);
+    bar.appendChild(satBtn);
+    bar.appendChild(fullBtn);
+    el.appendChild(bar);
 
-    map3D.on('load', draw3DMarkers);
-    setTimeout(draw3DMarkers, 600);
+    map3D.on('load', () => {
+      map3D.resize();
+      draw3DPins();
+    });
+    setTimeout(() => { if (map3D) { map3D.resize(); draw3DPins(); } }, 700);
   }
 
-  function draw3DMarkers() {
+  function draw3DPins() {
     if (!map3D) return;
     markers3D.forEach((m) => m.remove());
     markers3D = [];
@@ -2349,14 +2377,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Override old Leaflet functions permanently
-  window.initMainMap = destroyLeafletAndStart3D;
-  window.renderMapMarkers = draw3DMarkers;
+  window.initMainMap = start3D;
+  window.renderMapMarkers = draw3DPins;
   window.focusReportOnMap = function(reportId) {
     if (typeof enterAppDashboard === 'function') enterAppDashboard('issues');
     setTimeout(() => {
-      destroyLeafletAndStart3D();
-      draw3DMarkers();
+      start3D();
+      draw3DPins();
       const item = markerLookup[String(reportId)];
       if (item && map3D) {
         map3D.resize();
@@ -2364,14 +2391,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         item.mk.togglePopup();
         document.getElementById('mapColumnWrapper')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-    }, 250);
+    }, 300);
   };
 
   setInterval(() => {
     const el = document.getElementById('hyderabadMap');
     if (el && el.offsetParent !== null) {
-      if (!map3D) destroyLeafletAndStart3D();
-      else if (markers3D.length === 0 && Array.isArray(allReports) && allReports.length > 0) draw3DMarkers();
+      if (!map3D) start3D();
+      else if (markers3D.length === 0 && Array.isArray(allReports) && allReports.length > 0) draw3DPins();
     }
   }, 800);
 })();
+
