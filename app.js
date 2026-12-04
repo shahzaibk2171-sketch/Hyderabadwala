@@ -2219,14 +2219,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   let isSat = false;
   let isFull = false;
 
-  const STYLE_STREET = {
+   const STYLE_STREET = {
     version: 8,
     sources: {
       osm: {
         type: 'raster',
         tiles: [
-          'https://openstreetmap.org{z}/{x}/{y}.png',
-          'https://openstreetmap.org{z}/{x}/{y}.png'
+          ['https://openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/'),
+          ['https://openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/')
         ],
         tileSize: 256,
         maxzoom: 19
@@ -2240,7 +2240,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     sources: {
       sat: {
         type: 'raster',
-        tiles: ['https://arcgisonline.com{z}/{y}/{x}'],
+        tiles: [
+          ['https://arcgisonline.com', '{z}', '{y}', '{x}'].join('/')
+        ],
         tileSize: 256,
         maxzoom: 18
       }
