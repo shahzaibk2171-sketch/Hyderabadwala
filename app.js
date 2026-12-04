@@ -2219,23 +2219,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   let isSat = false;
   let isFull = false;
 
-    const streetHost = ['https://a', 'basemaps', 'cartocdn', 'com'].join('.');
+  const openFreeHost = ['https://tiles', 'openfreemap', 'org'].join('.');
   const satHost = ['https://server', 'arcgisonline', 'com'].join('.');
 
-  const STYLE_STREET = {
-    version: 8,
-    sources: {
-      osm: {
-        type: 'raster',
-        tiles: [
-          streetHost + '/rastertiles/voyager/{z}/{x}/{y}.png'
-        ],
-        tileSize: 256,
-        maxzoom: 19
-      }
-    },
-    layers: [{ id: 'osm-layer', type: 'raster', source: 'osm' }]
-  };
+  const STYLE_STREET = openFreeHost + '/styles/liberty';
 
   const STYLE_SAT = {
     version: 8,
@@ -2251,7 +2238,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     },
     layers: [{ id: 'sat-layer', type: 'raster', source: 'sat' }]
   };
-
+  
   function boot3DMap() {
     const el = document.getElementById('hyderabadMap');
     if (!el || el.offsetParent === null) return;
