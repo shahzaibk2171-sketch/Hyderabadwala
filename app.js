@@ -2211,3 +2211,170 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (e.key === 'Escape' && isMapFullScreen) window.toggleHyderabadFullMap();
   });
 })();
+/* === UPGRADE TO 3D MAPLIBRE + OPENFREEMAP + SATELLITE TOGGLE === */
+(function initHyderabad3DMap() {
+  let map3D = null;
+  let markers3D = [];
+  let markerMap3D = {};
+  let isSatellite = false;
+  let isFull3D = false;
+
+  const STREET_3D_STYLE = 'https://openfreemap.org';
+  const SATELLITE_STYLE = {
+    version: 8,
+    sources: {
+      esri: {
+        type: 'raster',
+        tiles: ['https://arcgisonline.com{z}/{y}/{x}'],
+        tileSize: 256,
+        attribution: 'Esri World Imagery'
+      }
+    },
+    layers: [{ id: 'esri-sat', type: 'raster', source: 'esri' }]
+  };
+
+  function boot3D() {
+    const el = document.getElementById('hyderabadMap');
+    if (!el || typeof maplibregl === 'undefined') return;
+    if (map3D) return;
+
+    // Clear old Leaflet instance if present
+    if (typeof mainMap !== 'undefined' && mainMap && typeof mainMap.remove === 'function') {
+      try { mainMap.remove(); } catch (_) {}
+      mainMap = null;
+    }
+    el.innerHTML = '';
+
+    map3D = new maplibregl.Map({
+      container: 'hyderabadMap',
+      style: STREET_3D_STYLE,
+      center: [68.3578, 25.3960],
+      zoom: 14,
+      pitch: 52,
+      bearing: -15,
+      antialias: true
+    });
+
+    map3D.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
+
+    // Add 3D / Satellite / Full-Screen Controls Bar
+    const bar = document.createElement('div');
+    Object.assign(bar.style, {
+      position: 'absolute', top: '10px', right: '10px', zIndex: '20',
+      display: 'flex', gap: '6px', flexWrap: 'wrap'
+    });
+
+    const mkBtn = (label, bg, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      Object.assign(b.style, {
+        background: bg, color: '#fff', border: '1.5px solid #fff',
+        borderRadius: '8px', padding: '6px 10px', fontSize: '11px',
+        fontWeight: '800', cursor: 'pointer', boxShadow: '0 3px 10px rgba(0,0,0,0.25)'
+      });
+      b.onclick = fn;
+      return b;
+    };
+
+    const satBtn = mkBtn('🛰 Satellite', '#0f172a', () => {
+      isSatellite = !isSatellite;
+      satBtn.textContent = isSatellite ? '🏙 3D Map' : '🛰 Satellite';
+      map3D.setStyle(isSatellite ? SATELLITE_STYLE : STREET_3D_STYLE);
+      map3D.setPitch(isSatellite ? 25 : 52);
+      setTimeout(() => render3DPins(), 400);
+    });
+
+    const fullBtn = mkBtn('⛶ Full Screen', '#059669', () => {
+      const wrap = document.getElementById('mapColumnWrapper') || el;
+      isFull3D = !isFull3D;
+      if (isFull3D) {
+        wrap.dataset.prev = wrap.getAttribute('style') || '';
+        el.dataset.prev = el.getAttribute('style') || '';
+        Object.assign(wrap.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', zIndex: '9998', background: '#fff', padding: '0' });
+        Object.assign(el.style, { width: '100vw', height: '100vh', maxHeight: 'none', borderRadius: '0' });
+        document.body.style.overflow = 'hidden';
+        fullBtn.textContent = '✕ Exit';
+      } else {
+        wrap.setAttribute('style', wrap.dataset.prev || '');
+        el.setAttribute('style', el.dataset.prev || '');
+        document.body.style.overflow = '';
+        fullBtn.textContent = '⛶ Full Screen';
+      }
+      setTimeout(() => map3D.resize(), 150);
+    });
+
+    bar.appendChild(satBtn);
+    bar.appendChild(fullBtn);
+    el.appendChild(bar);
+
+    render3DPins();
+  }
+
+  function render3DPins() {
+    if (!map3D) return;
+    markers3D.forEach((m) => m.remove());
+    markers3D = [];
+    markerMap3D = {};
+
+    const list = (typeof getFilteredReports === 'function') ? getFilteredReports() : (Array.isArray(allReports) ? allReports : []);
+    list.forEach((r) => {
+      const lat = parseFloat(r.lat ?? r.latitude);
+      const lng = parseFloat(r.lng ?? r.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+      const resolved = isResolvedStatus(r.status);
+      const verified = (r.confirm_count || 0) >= 3;
+      const pinColor = resolved ? '#059669' : (verified ? '#D97706' : '#EF4444');
+      const cat = mapAiCategoryToMunicipal(r.category, r.category);
+      const town = normalizeTown(r.zone);
+      const imgUrl = resolved ? (r.resolved_image_url || r.image_url || '') : (r.image_url || '');
+
+      const pinEl = document.createElement('div');
+      pinEl.style.cssText = `width:26px;height:26px;background:${pinColor};border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 4px 12px rgba(0,0,0,0.4);cursor:pointer;`;
+
+      const popupHtml = `
+        <div style="width:210px;font-family:'Plus Jakarta Sans',sans-serif;">
+          ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" style="width:100%;height:95px;object-fit:cover;border-radius:8px;margin-bottom:6px;" />` : ''}
+          <div style="font-size:11px;font-weight:800;color:${pinColor};">${escapeHtml(town)} • ${resolved ? 'Resolved' : 'Approved'}</div>
+          <div style="font-size:13px;font-weight:800;color:#0f172a;">${escapeHtml(cat)}</div>
+          <div style="font-size:11px;color:#475569;margin:3px 0 6px;">${escapeHtml(r.address || town)}</div>
+          <button type="button" onclick="scrollToReportCard('${escapeHtml(r.id)}')" style="width:100%;background:#059669;color:#fff;border:none;border-radius:6px;padding:6px;font-size:11px;font-weight:800;cursor:pointer;">Open Details ↓</button>
+        </div>
+      `;
+
+      const popup = new maplibregl.Popup({ offset: 25 }).setHTML(popupHtml);
+      const m = new maplibregl.Marker({ element: pinEl })
+        .setLngLat([lng, lat])
+        .setPopup(popup)
+        .addTo(map3D);
+
+      markers3D.push(m);
+      markerMap3D[String(r.id)] = { marker: m, lng, lat };
+    });
+  }
+
+  window.renderMapMarkers = render3DPins;
+  window.focusReportOnMap = function(reportId) {
+    if (typeof enterAppDashboard === 'function') enterAppDashboard('issues');
+    setTimeout(() => {
+      boot3D();
+      render3DPins();
+      const entry = markerMap3D[String(reportId)];
+      if (entry && map3D) {
+        map3D.resize();
+        map3D.flyTo({ center: [entry.lng, entry.lat], zoom: 17, pitch: 58, duration: 900 });
+        entry.marker.togglePopup();
+        document.getElementById('mapColumnWrapper')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 220);
+  };
+
+  setInterval(() => {
+    const el = document.getElementById('hyderabadMap');
+    if (el && el.offsetParent !== null) {
+      if (!map3D) boot3D();
+      else if (markers3D.length === 0 && Array.isArray(allReports) && allReports.length > 0) render3DPins();
+    }
+  }, 1000);
+})();
