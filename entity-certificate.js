@@ -6,9 +6,9 @@
     return (s === 'team' || s === 'organization') ? s : 'person';
   }
 
-  function addCategoryDropdowns() {
-    var sf = document.getElementById('authSignupFields');
-    if (sf && !document.getElementById('hwAccTypeBox')) {
+    function addCategoryDropdowns() {
+    var townSel = document.getElementById('authTownSelect');
+    if (townSel && townSel.parentNode && !document.getElementById('hwAccTypeBox')) {
       var div = document.createElement('div');
       div.id = 'hwAccTypeBox';
       div.className = 'mb-3';
@@ -18,7 +18,7 @@
         '<option value="team">Team (Community / Unofficial Team - Gets Certificate)</option>' +
         '<option value="organization">Organization (Official Organization - Gets Certificate)</option>' +
         '</select>';
-      sf.insertBefore(div, sf.firstChild);
+      townSel.parentNode.parentNode.insertBefore(div, townSel.parentNode);
     }
 
     var pt = document.getElementById('profileTownSelect');
