@@ -6,8 +6,8 @@
     return (s === 'team' || s === 'organization') ? s : 'person';
   }
 
-    function addCategoryDropdowns() {
-    var townSel = document.getElementById('authTownSelect');
+  function addCategoryDropdowns() {
+    var townSel = document.getElementById('authHomeZone');
     if (townSel && townSel.parentNode && !document.getElementById('hwAccTypeBox')) {
       var div = document.createElement('div');
       div.id = 'hwAccTypeBox';
@@ -21,7 +21,7 @@
       townSel.parentNode.parentNode.insertBefore(div, townSel.parentNode);
     }
 
-    var pt = document.getElementById('profileTownSelect');
+    var pt = document.getElementById('profileHomeZone');
     if (pt && pt.parentNode && !document.getElementById('hwProfileAccBox')) {
       var cur = getCategory();
       var pdiv = document.createElement('div');
@@ -168,5 +168,5 @@
     if (modal) modal.classList.remove('hidden');
   };
 
-  setInterval(addCategoryDropdowns, 900);
+  setInterval(addCategoryDropdowns, 700);
 })();
