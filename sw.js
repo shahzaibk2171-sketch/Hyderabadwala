@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hyderabadwala-shell-v36';
+const CACHE_NAME = 'hyderabadwala-shell-v37';
 
 const SHELL_ASSETS = [
   './',
