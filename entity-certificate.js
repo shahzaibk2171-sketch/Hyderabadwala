@@ -1,6 +1,6 @@
 (function () {
   function getCategory() {
-    var m = window.currentUser && window.currentUser.user_metadata && window.currentUser.user_metadata.account_type;
+    var m = (typeof currentUser !== 'undefined' && currentUser && currentUser.user_metadata) ? currentUser.user_metadata.account_type : null;
     if (m === 'team' || m === 'organization' || m === 'person') return m;
     var s = localStorage.getItem('hyderabadwala_account_type');
     return (s === 'team' || s === 'organization') ? s : 'person';
@@ -37,8 +37,8 @@
       document.getElementById('hwProfileAccSelect').addEventListener('change', function (e) {
         var val = e.target.value;
         localStorage.setItem('hyderabadwala_account_type', val);
-        if (window.currentUser && window.supabaseClient) {
-          window.supabaseClient.auth.updateUser({ data: { account_type: val } });
+        if (typeof currentUser !== 'undefined' && currentUser && typeof supabaseClient !== 'undefined') {
+          supabaseClient.auth.updateUser({ data: { account_type: val } });
         }
       });
     }
@@ -51,8 +51,8 @@
         if (sel && sel.value) {
           localStorage.setItem('hyderabadwala_account_type', sel.value);
           setTimeout(function () {
-            if (window.currentUser && window.supabaseClient) {
-              window.supabaseClient.auth.updateUser({ data: { account_type: sel.value } });
+            if (typeof currentUser !== 'undefined' && currentUser && typeof supabaseClient !== 'undefined') {
+              supabaseClient.auth.updateUser({ data: { account_type: sel.value } });
             }
           }, 1500);
         }
@@ -150,18 +150,18 @@
   window.openHeroCardModal = async function () {
     var cat = getCategory();
     if (cat === 'person' && typeof origOpen === 'function') return origOpen();
-    if (!window.currentUser) return;
+    if (typeof currentUser === 'undefined' || !currentUser) return;
 
-    var res = await window.supabaseClient.from('citizen_profiles').select('points, full_name, home_zone').eq('id', window.currentUser.id).maybeSingle();
+    var res = await supabaseClient.from('citizen_profiles').select('points, full_name, home_zone').eq('id', currentUser.id).maybeSingle();
     var fp = res && res.data;
-    var pts = Number((fp && fp.points) || (window.currentProfile && window.currentProfile.points) || 0);
+    var pts = Number((fp && fp.points) || (typeof currentProfile !== 'undefined' && currentProfile && currentProfile.points) || 0);
     var nm = (fp && fp.full_name) || (typeof getDisplayNameForUser === 'function' ? getDisplayNameForUser() : 'Hyderabad Partner');
     var tw = typeof normalizeTown === 'function' ? normalizeTown((fp && fp.home_zone) || 'Qasimabad') : 'Hyderabad';
-    var st = typeof computeHeroStatsForPerson === 'function' ? computeHeroStatsForPerson(window.currentUser.id, nm) : { reported: 0, resolved: 0 };
+    var st = typeof computeHeroStatsForPerson === 'function' ? computeHeroStatsForPerson(currentUser.id, nm) : { reported: 0, resolved: 0 };
 
     var out = await makeCertificate(nm, pts, tw, st.reported, st.resolved, cat);
-    window.currentHeroCardDataUrl = out.dataUrl;
-    window.currentHeroCardFile = out.file;
+    currentHeroCardDataUrl = out.dataUrl;
+    currentHeroCardFile = out.file;
     var img = document.getElementById('heroCardPreviewImg');
     if (img) img.src = out.dataUrl;
     var modal = document.getElementById('heroCardModal');
