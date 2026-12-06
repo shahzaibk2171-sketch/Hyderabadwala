@@ -1,10 +1,11 @@
-const CACHE_NAME = 'hyderabadwala-shell-v40';
+const CACHE_NAME = 'hyderabadwala-shell-v41';
 
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './logo.jpg?v=1'
+  './entity-certificate.js'
 ];
 
 self.addEventListener('install', (event) => {
