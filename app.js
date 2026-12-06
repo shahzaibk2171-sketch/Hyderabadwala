@@ -2391,6 +2391,162 @@ document.addEventListener('DOMContentLoaded', async () => {
     const el = document.getElementById('hyderabadMap');
     if (el && el.offsetParent !== null) {
       if (!map3D) boot3DMap();
+
+        (function initAccountTypesAndCertificates() {
+  function getAccType() {
+    const m = currentUser?.user_metadata?.account_type;
+    if (m === 'team' || m === 'organization' || m === 'person') return m;
+    const s = localStorage.getItem('hyderabadwala_account_type');
+    return (s === 'team' || s === 'organization') ? s : 'person';
+  }
+
+  function injectSelectors() {
+    const sf = document.getElementById('authSignupFields');
+    if (sf && !document.getElementById('authAccountTypeWrap')) {
+      const w = document.createElement('div');
+      w.id = 'authAccountTypeWrap';
+      w.className = 'mb-3';
+      w.innerHTML = '<label class="block text-xs font-extrabold text-slate-700 mb-1">Account Category *</label><select id="authAccountTypeInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-900"><option value="person">Person (Normal Citizen)</option><option value="team">Team (Unofficial / Youth Team)</option><option value="organization">Organization (Authorized Organization)</option></select>';
+      sf.insertBefore(w, sf.firstChild);
+    }
+
+    const pt = document.getElementById('profileTownSelect');
+    if (pt && pt.parentNode && !document.getElementById('profileAccountTypeWrap')) {
+      const cur = getAccType();
+      const pw = document.createElement('div');
+      pw.id = 'profileAccountTypeWrap';
+      pw.className = 'mt-3';
+      pw.innerHTML = `<label class="block text-xs font-extrabold text-slate-700 mb-1">Account Category</label><select id="profileAccountTypeSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-900"><option value="person" ${cur === 'person' ? 'selected' : ''}>Person (Hero Card)</option><option value="team" ${cur === 'team' ? 'selected' : ''}>Team (Official Certificate)</option><option value="organization" ${cur === 'organization' ? 'selected' : ''}>Organization (Official Certificate)</option></select>`;
+      pt.parentNode.appendChild(pw);
+      document.getElementById('profileAccountTypeSelect')?.addEventListener('change', async (e) => {
+        localStorage.setItem('hyderabadwala_account_type', e.target.value);
+        if (currentUser && typeof supabaseClient !== 'undefined') {
+          await supabaseClient.auth.updateUser({ data: { account_type: e.target.value } });
+        }
+      });
+    }
+
+    const af = document.getElementById('authForm');
+    if (af && af.dataset.accHooked !== '1') {
+      af.dataset.accHooked = '1';
+      af.addEventListener('submit', () => {
+        const sel = document.getElementById('authAccountTypeInput');
+        if (sel && sel.value) {
+          localStorage.setItem('hyderabadwala_account_type', sel.value);
+          setTimeout(async () => {
+            if (currentUser && typeof supabaseClient !== 'undefined') {
+              await supabaseClient.auth.updateUser({ data: { account_type: sel.value } });
+            }
+          }, 1500);
+        }
+      });
+    }
+  }
+  async function buildEntityCertificate({ name, points, town, reported, resolved, accType }) {
+    const c = document.createElement('canvas');
+    c.width = 1280;
+    c.height = 900;
+    const ctx = c.getContext('2d');
+    const isOrg = accType === 'organization';
+    const rank = typeof getRankInfo === 'function' ? getRankInfo(points) : { label: 'Civic Partner' };
+
+    ctx.fillStyle = isOrg ? '#071921' : '#0B1F1A';
+    ctx.fillRect(0, 0, 1280, 900);
+    ctx.fillStyle = '#FFFDF7';
+    drawRoundedRect(ctx, 38, 38, 1204, 824, 28);
+    ctx.fill();
+    ctx.strokeStyle = '#D97706';
+    ctx.lineWidth = 4;
+    drawRoundedRect(ctx, 54, 54, 1172, 792, 20);
+    ctx.stroke();
+
+    ctx.fillStyle = isOrg ? '#0F172A' : '#065F46';
+    drawRoundedRect(ctx, 390, 96, 500, 44, 22);
+    ctx.fill();
+    ctx.fillStyle = '#FBBF24';
+    ctx.font = '800 16px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(isOrg ? 'AUTHORIZED ORGANIZATION RECOGNITION' : 'COMMUNITY TEAM CIVIC RECOGNITION', 640, 124);
+
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '800 46px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('Certificate of Civic Appreciation', 640, 195);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`Awarded by Hyderabadwala • ${normalizeTown(town)}, Hyderabad`, 640, 240);
+
+    ctx.fillStyle = isOrg ? '#B45309' : '#059669';
+    ctx.font = '800 15px "JetBrains Mono", monospace';
+    ctx.fillText(isOrg ? 'PROUDLY PRESENTED TO ORGANIZATION' : 'PROUDLY PRESENTED TO CIVIC TEAM', 640, 315);
+
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '800 48px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(name, 640, 378);
+    ctx.fillStyle = '#334155';
+    ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`In recognition of verified civic service (${rank.label} • ${points} Pts).`, 640, 435);
+
+        [
+      { label: 'CIVIC POINTS', val: String(points), col: '#D97706' },
+      { label: 'REPORTED', val: String(reported), col: '#0F172A' },
+      { label: 'RESOLVED', val: String(resolved), col: '#059669' }
+    ].forEach((m, idx) => {
+      const bx = 170 + idx * 325;
+      ctx.fillStyle = '#F8FAFC';
+      drawRoundedRect(ctx, bx, 486, 290, 148, 18);
+      ctx.fill();
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 15px "JetBrains Mono", monospace';
+      ctx.fillText(m.label, bx + 145, 530);
+      ctx.fillStyle = m.col;
+      ctx.font = '800 52px "JetBrains Mono", monospace';
+      ctx.fillText(m.val, bx + 145, 595);
+    });
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'italic 700 24px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('Hafiz Shahzaib Hussain Korai', 130, 730);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '700 14px "JetBrains Mono", monospace';
+    ctx.fillText('FOUNDER • HYDERABADWALA.VERCEL.APP', 130, 765);
+
+    const origCard = window.openHeroCardModal;
+    return new Promise((resolve) => {
+      c.toBlob((blob) => {
+        resolve({
+          dataUrl: c.toDataURL('image/png'),
+          file: new File([blob], `Hyderabadwala-${accType}-Certificate.png`, { type: 'image/png' })
+        });
+      }, 'image/png');
+    });
+  }
+
+  const prevOpenHero = window.openHeroCardModal;
+  window.openHeroCardModal = async function() {
+    const accType = getAccType();
+    if (accType === 'person' && typeof prevOpenHero === 'function') return prevOpenHero();
+    if (!currentUser) return;
+
+    const { data: fp } = await supabaseClient.from('citizen_profiles').select('points, full_name, home_zone').eq('id', currentUser.id).maybeSingle();
+    const pts = Number(fp?.points ?? currentProfile?.points ?? 0);
+    const nm = fp?.full_name || getDisplayNameForUser();
+    const tw = normalizeTown(fp?.home_zone || currentProfile?.home_zone || 'Qasimabad');
+    const { reported, resolved } = computeHeroStatsForPerson(currentUser.id, nm);
+
+    const { dataUrl, file } = await buildEntityCertificate({ name: nm, points: pts, town: tw, reported, resolved, accType });
+    currentHeroCardDataUrl = dataUrl;
+    currentHeroCardFile = file;
+    document.getElementById('heroCardPreviewImg').src = dataUrl;
+    document.getElementById('heroCardModal')?.classList.remove('hidden');
+  };
+
+  setInterval(injectSelectors, 900);
+})();
+
       else if (markers3D.length === 0 && Array.isArray(allReports) && allReports.length > 0) render3DPins();
     }
   }, 600);
