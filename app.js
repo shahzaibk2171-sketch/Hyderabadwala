@@ -2392,7 +2392,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (el && el.offsetParent !== null) {
       if (!map3D) boot3DMap();
 
-        (function initAccountTypesAndCertificates() {
+       (function initAccountTypesAndCertificates() {
   function getAccType() {
     const m = currentUser?.user_metadata?.account_type;
     if (m === 'team' || m === 'organization' || m === 'person') return m;
@@ -2442,6 +2442,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
     }
   }
+
   async function buildEntityCertificate({ name, points, town, reported, resolved, accType }) {
     const c = document.createElement('canvas');
     c.width = 1280;
@@ -2486,11 +2487,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(`In recognition of verified civic service (${rank.label} • ${points} Pts).`, 640, 435);
 
-        [
+    const metrics = [
       { label: 'CIVIC POINTS', val: String(points), col: '#D97706' },
       { label: 'REPORTED', val: String(reported), col: '#0F172A' },
       { label: 'RESOLVED', val: String(resolved), col: '#059669' }
-    ].forEach((m, idx) => {
+    ];
+    for (let idx = 0; idx < metrics.length; idx++) {
+      const m = metrics.at(idx);
       const bx = 170 + idx * 325;
       ctx.fillStyle = '#F8FAFC';
       drawRoundedRect(ctx, bx, 486, 290, 148, 18);
@@ -2504,7 +2507,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ctx.fillStyle = m.col;
       ctx.font = '800 52px "JetBrains Mono", monospace';
       ctx.fillText(m.val, bx + 145, 595);
-    });
+    }
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#0F172A';
@@ -2514,7 +2517,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     ctx.font = '700 14px "JetBrains Mono", monospace';
     ctx.fillText('FOUNDER • HYDERABADWALA.VERCEL.APP', 130, 765);
 
-    const origCard = window.openHeroCardModal;
     return new Promise((resolve) => {
       c.toBlob((blob) => {
         resolve({
@@ -2545,9 +2547,4 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   setInterval(injectSelectors, 900);
-})();
-
-      else if (markers3D.length === 0 && Array.isArray(allReports) && allReports.length > 0) render3DPins();
-    }
-  }, 600);
 })();
