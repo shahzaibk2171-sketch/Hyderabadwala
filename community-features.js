@@ -2,29 +2,39 @@
   var cachedEntities = [];
   var cachedMemberships = [];
 
+  function buildGoogleMapsUrl(lat, lng) {
+    var u = new URL('https://google.com');
+    u.pathname = '/maps/search/';
+    u.searchParams.set('api', '1');
+    u.searchParams.set('query', lat + ',' + lng);
+    return u.toString();
+  }
+
   async function syncCommunityData() {
     if (typeof supabaseClient === 'undefined') return;
     try {
       var mRes = await supabaseClient.from('entity_memberships').select('*');
       if (mRes && Array.isArray(mRes.data)) cachedMemberships = mRes.data;
 
-      // Sync current user's entity profile into citizen_profiles if Team/Org
       if (typeof currentUser !== 'undefined' && currentUser && currentUser.user_metadata) {
         var meta = currentUser.user_metadata;
-        if (meta.account_type === 'team' || meta.account_type === 'organization') {
-          var eName = (typeof getDisplayNameForUser === 'function' ? getDisplayNameForUser() : '') || meta.full_name || 'Hyderabad Entity';
+        var accType = meta.account_type || localStorage.getItem('hyderabadwala_account_type') || 'person';
+        if (accType === 'team' || accType === 'organization') {
+          var eName = (typeof getDisplayNameForUser === 'function' ? getDisplayNameForUser() : '') || meta.full_name || 'Hyderabad Partner';
           await supabaseClient.from('entity_memberships').upsert({
             member_id: currentUser.id,
             member_name: eName,
             entity_id: currentUser.id,
             entity_name: eName,
-            entity_type: meta.account_type,
+            entity_type: accType,
             status: 'owner'
           }, { onConflict: 'member_id,entity_id' });
+
+          var mRes2 = await supabaseClient.from('entity_memberships').select('*');
+          if (mRes2 && Array.isArray(mRes2.data)) cachedMemberships = mRes2.data;
         }
       }
 
-      // Extract unique Teams & Organizations
       var map = {};
       cachedMemberships.forEach(function (row) {
         if (row.entity_id && row.entity_name) {
@@ -47,7 +57,6 @@
     pt.parentNode.appendChild(box);
     refreshMembershipBox();
   }
-
   async function refreshMembershipBox() {
     var inner = document.getElementById('hwMembershipInner');
     if (!inner || typeof currentUser === 'undefined' || !currentUser) return;
@@ -56,7 +65,6 @@
     var meta = currentUser.user_metadata || {};
     var accType = meta.account_type || localStorage.getItem('hyderabadwala_account_type') || 'person';
 
-    // CASE A: Team or Organization Owner -> Show Incoming Member Requests
     if (accType === 'team' || accType === 'organization') {
       var incoming = cachedMemberships.filter(function (r) {
         return r.entity_id === currentUser.id && r.member_id !== currentUser.id;
@@ -90,7 +98,7 @@
       });
       return;
     }
-    // CASE B: Normal Person -> Show Approved Affiliation OR Join Request Form
+
     var myRows = cachedMemberships.filter(function (r) { return r.member_id === currentUser.id && r.status !== 'owner'; });
     var approvedRow = myRows.find(function (r) { return r.status === 'approved'; });
     var pendingRow = myRows.find(function (r) { return r.status === 'pending'; });
@@ -113,7 +121,7 @@
         var sel = document.getElementById('hwJoinEntitySelect');
         var opt = sel.options[sel.selectedIndex];
         var myName = (typeof getDisplayNameForUser === 'function' ? getDisplayNameForUser() : '') || 'Hyderabad Citizen';
-        var { error } = await supabaseClient.from('entity_memberships').insert({
+        var res = await supabaseClient.from('entity_memberships').insert({
           member_id: currentUser.id,
           member_name: myName,
           entity_id: sel.value,
@@ -121,8 +129,8 @@
           entity_type: opt.getAttribute('data-type'),
           status: 'pending'
         });
-        if (error) {
-          if (typeof showToast === 'function') showToast(error.message, 'error');
+        if (res && res.error) {
+          if (typeof showToast === 'function') showToast(res.error.message, 'error');
         } else {
           if (typeof showToast === 'function') showToast('Join request sent to ' + opt.getAttribute('data-name') + '!', 'success');
           refreshMembershipBox();
@@ -130,14 +138,7 @@
       });
     }
   }
-  
-  function buildGoogleMapsUrl(lat, lng) {
-  var u = new URL('https://google.com');
-  u.searchParams.set('api', '1');
-  u.searchParams.set('query', lat + ',' + lng);
-  return u.toString();
-}
-  // 2. OPTIONAL DESCRIPTION FIELD IN REPORT MODAL
+
   function injectReportDescriptionField() {
     var catSel = document.getElementById('reportCategory');
     if (!catSel || !catSel.parentNode || document.getElementById('hwReportDescBox')) return;
@@ -154,7 +155,8 @@
     if (repForm && !repForm.dataset.descHooked) {
       repForm.dataset.descHooked = '1';
       repForm.addEventListener('submit', function () {
-        var descVal = (document.getElementById('reportDescriptionInput')?.value || '').trim();
+        var descEl = document.getElementById('reportDescriptionInput');
+        var descVal = descEl ? descEl.value.trim() : '';
         if (!descVal || typeof supabaseClient === 'undefined') return;
         setTimeout(async function () {
           var q = await supabaseClient.from('civic_reports').select('id').order('created_at', { ascending: false }).limit(1);
@@ -166,12 +168,9 @@
     }
   }
 
-  // 3. ENHANCE FEED CARDS & MAP POPUPS WITH DESCRIPTION, MEMBER BADGE & GOOGLE MAPS LINK
   function enhanceCardsAndPopups() {
-    if (!Array.isArray(window.allReports) && typeof allReports === 'undefined') return;
-    var list = typeof allReports !== 'undefined' ? allReports : [];
+    var list = (typeof allReports !== 'undefined' && Array.isArray(allReports)) ? allReports : [];
 
-    // Add Google Maps link inside any open MapLibre popup
     document.querySelectorAll('.maplibregl-popup-content').forEach(function (pop) {
       if (pop.dataset.gmapAdded === '1') return;
       var btn = pop.querySelector('button[onclick*="scrollToReportCard"]');
@@ -180,13 +179,13 @@
       if (!match) return;
       var rep = list.find(function (r) { return String(r.id) === String(match[1]); });
       if (!rep) return;
-      var lat = parseFloat(rep.lat ?? rep.latitude);
-      var lng = parseFloat(rep.lng ?? rep.longitude);
+      var lat = parseFloat(rep.lat != null ? rep.lat : rep.latitude);
+      var lng = parseFloat(rep.lng != null ? rep.lng : rep.longitude);
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
 
       pop.dataset.gmapAdded = '1';
       var a = document.createElement('a');
-     a.href = buildGoogleMapsUrl(lat, lng);
+      a.href = buildGoogleMapsUrl(lat, lng);
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.textContent = '📍 Open in Google Maps';
@@ -194,7 +193,6 @@
       btn.parentNode.appendChild(a);
     });
 
-    // Enhance Report Cards in Feed with Description + Member Badge + Google Maps button
     list.forEach(function (r) {
       var locateBtn = document.querySelector('button[onclick*="focusReportOnMap(\'' + r.id + '\')"]');
       if (!locateBtn || !locateBtn.parentNode) return;
@@ -202,7 +200,6 @@
       if (!card || card.dataset.hwEnhanced === '1') return;
       card.dataset.hwEnhanced = '1';
 
-      // Show Approved Team/Org Badge if reporter is an approved member
       if (r.user_id) {
         var mem = cachedMemberships.find(function (m) {
           return String(m.member_id) === String(r.user_id) && m.status === 'approved';
@@ -215,7 +212,6 @@
         }
       }
 
-      // Show Optional Description if present
       if (r.description && String(r.description).trim()) {
         var descP = document.createElement('p');
         descP.className = 'text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-2';
@@ -223,12 +219,11 @@
         locateBtn.parentNode.parentNode.insertBefore(descP, locateBtn.parentNode);
       }
 
-      // Add 1-Click Google Maps Exact Coordinates Button
-      var lat = parseFloat(r.lat ?? r.latitude);
-      var lng = parseFloat(r.lng ?? r.longitude);
+      var lat = parseFloat(r.lat != null ? r.lat : r.latitude);
+      var lng = parseFloat(r.lng != null ? r.lng : r.longitude);
       if (Number.isFinite(lat) && Number.isFinite(lng)) {
         var gLink = document.createElement('a');
-       gLink.href gLink.href = buildGoogleMapsUrl(lat, lng);
+        gLink.href = buildGoogleMapsUrl(lat, lng);
         gLink.target = '_blank';
         gLink.rel = 'noopener noreferrer';
         gLink.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800';
