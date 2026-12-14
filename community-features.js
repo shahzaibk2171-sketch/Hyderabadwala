@@ -130,6 +130,13 @@
       });
     }
   }
+  
+  function buildGoogleMapsUrl(lat, lng) {
+  var u = new URL('https://google.com');
+  u.searchParams.set('api', '1');
+  u.searchParams.set('query', lat + ',' + lng);
+  return u.toString();
+}
   // 2. OPTIONAL DESCRIPTION FIELD IN REPORT MODAL
   function injectReportDescriptionField() {
     var catSel = document.getElementById('reportCategory');
@@ -179,7 +186,7 @@
 
       pop.dataset.gmapAdded = '1';
       var a = document.createElement('a');
-      a.href = 'https://google.com' + lat + ',' + lng;
+     a.href = buildGoogleMapsUrl(lat, lng);
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.textContent = '📍 Open in Google Maps';
@@ -221,7 +228,7 @@
       var lng = parseFloat(r.lng ?? r.longitude);
       if (Number.isFinite(lat) && Number.isFinite(lng)) {
         var gLink = document.createElement('a');
-        gLink.href = 'https://google.com' + lat + ',' + lng;
+       gLink.href gLink.href = buildGoogleMapsUrl(lat, lng);
         gLink.target = '_blank';
         gLink.rel = 'noopener noreferrer';
         gLink.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800';
