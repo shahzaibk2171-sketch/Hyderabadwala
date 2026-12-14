@@ -678,19 +678,23 @@
   </div>
 
   <div id="toastContainer" class="fixed bottom-20 lg:bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-      <script src="./app.js"></script>
+    <script src="./app.js"></script>
     <script>
-    var certScript = document.createElement('script');
-    certScript.src = './entity-certificate.js?v=' + Date.now();
-    document.body.appendChild(certScript);
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').then(r => r.update()).catch(() => {});
-      });
-    }
-  </script>
-  </script> 
-</body>
+      var vNow = Date.now();
+      var certScript = document.createElement('script');
+      certScript.src = './entity-certificate.js?v=' + vNow;
+      document.body.appendChild(certScript);
+
+      var commScript = document.createElement('script');
+      commScript.src = './community-features.js?v=' + vNow;
+      document.body.appendChild(commScript);
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').then(r => r.update()).catch(() => {});
+        });
+      }
+    </script>
+  </body>
 </html>
 
