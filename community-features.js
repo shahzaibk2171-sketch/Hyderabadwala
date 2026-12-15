@@ -294,10 +294,68 @@
     });
   }
 
+    function hookEntityCertificatePoints() {
+    var fn = window.openHeroCardModal;
+    if (typeof fn !== 'function' || fn.hwTotalHooked) return;
+    var wrapped = async function () {
+      await fn.apply(this, arguments);
+      if (typeof currentUser === 'undefined' || !currentUser) return;
+      var meta = currentUser.user_metadata || {};
+      var accType = meta.account_type || localStorage.getItem('hyderabadwala_account_type') || 'person';
+      if (accType !== 'team' && accType !== 'organization') return;
+
+      await syncCommunityData();
+      var ownPts = Number(pointsByUser[String(currentUser.id)] || 0);
+      var membersPts = cachedMemberships
+        .filter(function (r) {
+          return r.entity_id === currentUser.id && r.member_id !== currentUser.id && r.status === 'approved';
+        })
+        .reduce(function (sum, mem) {
+          return sum + Number(pointsByUser[String(mem.member_id)] || 0);
+        }, 0);
+      var totalPts = ownPts + membersPts;
+
+      var imgEl = document.getElementById('heroCardPreviewImg');
+      if (!imgEl || !imgEl.src) return;
+      var pic = new Image();
+      pic.onload = function () {
+        var cv = document.createElement('canvas');
+        cv.width = pic.width;
+        cv.height = pic.height;
+        var cx = cv.getContext('2d');
+        cx.drawImage(pic, 0, 0);
+        cx.fillStyle = '#F8FAFC';
+        cx.fillRect(170, 490, 290, 145);
+        cx.strokeStyle = '#CBD5E1';
+        cx.lineWidth = 2;
+        cx.strokeRect(170, 490, 290, 145);
+        cx.textAlign = 'center';
+        cx.fillStyle = '#64748B';
+        cx.font = '700 15px sans-serif';
+        cx.fillText('TOTAL CIVIC POINTS', 315, 535);
+        cx.fillStyle = '#D97706';
+        cx.font = '800 52px sans-serif';
+        cx.fillText(String(totalPts), 315, 598);
+        var updatedUrl = cv.toDataURL('image/png');
+        imgEl.src = updatedUrl;
+        currentHeroCardDataUrl = updatedUrl;
+        cv.toBlob(function (blob) {
+          if (blob) {
+            currentHeroCardFile = new File([blob], 'Hyderabadwala-' + accType + '-Certificate.png', { type: 'image/png' });
+          }
+        }, 'image/png');
+      };
+      pic.src = imgEl.src;
+    };
+    wrapped.hwTotalHooked = true;
+    window.openHeroCardModal = wrapped;
+  }
+
   syncCommunityData();
   setInterval(function () {
     injectProfileMembershipUI();
     injectReportDescriptionField();
     enhanceCardsAndPopups();
+    hookEntityCertificatePoints();
   }, 900);
 })();
