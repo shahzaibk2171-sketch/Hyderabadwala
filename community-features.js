@@ -1,6 +1,7 @@
 (function () {
   var cachedEntities = [];
   var cachedMemberships = [];
+  var pointsByUser = {};
 
   function buildGoogleMapsUrl(lat, lng) {
     var u = new URL('https://google.com');
@@ -8,6 +9,14 @@
     u.searchParams.set('api', '1');
     u.searchParams.set('query', lat + ',' + lng);
     return u.toString();
+  }
+
+  function esc(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   async function syncCommunityData() {
@@ -35,6 +44,14 @@
         }
       }
 
+      var pRes = await supabaseClient.from('citizen_profiles').select('id, points');
+      pointsByUser = {};
+      if (pRes && Array.isArray(pRes.data)) {
+        pRes.data.forEach(function (p) {
+          pointsByUser[String(p.id)] = Number(p.points || 0);
+        });
+      }
+
       var map = {};
       cachedMemberships.forEach(function (row) {
         if (row.entity_id && row.entity_name) {
@@ -57,6 +74,7 @@
     pt.parentNode.appendChild(box);
     refreshMembershipBox();
   }
+
   async function refreshMembershipBox() {
     var inner = document.getElementById('hwMembershipInner');
     if (!inner || typeof currentUser === 'undefined' || !currentUser) return;
@@ -72,16 +90,42 @@
       var pending = incoming.filter(function (r) { return r.status === 'pending'; });
       var approved = incoming.filter(function (r) { return r.status === 'approved'; });
 
-      var html = '<div class="font-bold text-emerald-700 mb-2">Active Members: ' + approved.length + '</div>';
+      var ownPts = Number(pointsByUser[String(currentUser.id)] || 0);
+      var membersPts = approved.reduce(function (sum, mem) {
+        return sum + Number(pointsByUser[String(mem.member_id)] || 0);
+      }, 0);
+      var totalOrgPts = ownPts + membersPts;
+
+      var html =
+        '<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 mb-2">' +
+          '<div class="text-[11px] font-bold text-emerald-900">Combined Total: ' + totalOrgPts + ' pts</div>' +
+          '<div class="text-[10px] text-emerald-700">Own: ' + ownPts + ' pts + ' + approved.length + ' Members: ' + membersPts + ' pts</div>' +
+        '</div>';
+
+      html += '<div class="font-bold text-slate-700 mb-1">Active Members (' + approved.length + ')</div>';
+      if (approved.length === 0) {
+        html += '<div class="text-slate-500 mb-2">No approved members yet.</div>';
+      } else {
+        approved.forEach(function (mem) {
+          var mPts = Number(pointsByUser[String(mem.member_id)] || 0);
+          html += '<div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200 mb-1.5">' +
+            '<div><span class="font-bold text-slate-800">' + esc(mem.member_name) + '</span> <span class="text-emerald-700 font-semibold">• ' + mPts + ' pts</span></div>' +
+            '<button type="button" data-mid="' + esc(mem.id) + '" data-act="removed" class="hwMemActionBtn px-2 py-1 rounded bg-rose-600 text-white font-bold">Remove</button>' +
+          '</div>';
+        });
+      }
+
+      html += '<div class="font-bold text-slate-700 mt-2 mb-1">Pending Requests (' + pending.length + ')</div>';
       if (pending.length === 0) {
-        html += '<div class="text-slate-500">No pending member join requests right now.</div>';
+        html += '<div class="text-slate-500">No pending requests right now.</div>';
       } else {
         pending.forEach(function (req) {
+          var rPts = Number(pointsByUser[String(req.member_id)] || 0);
           html += '<div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200 mb-1.5">' +
-            '<span class="font-bold text-slate-800">' + req.member_name + '</span>' +
+            '<div><span class="font-bold text-slate-800">' + esc(req.member_name) + '</span> <span class="text-slate-500">• ' + rPts + ' pts</span></div>' +
             '<div class="flex gap-1">' +
-              '<button type="button" data-mid="' + req.id + '" data-act="approved" class="hwMemActionBtn px-2 py-1 rounded bg-emerald-600 text-white font-bold">Approve</button>' +
-              '<button type="button" data-mid="' + req.id + '" data-act="rejected" class="hwMemActionBtn px-2 py-1 rounded bg-rose-600 text-white font-bold">Reject</button>' +
+              '<button type="button" data-mid="' + esc(req.id) + '" data-act="approved" class="hwMemActionBtn px-2 py-1 rounded bg-emerald-600 text-white font-bold">Approve</button>' +
+              '<button type="button" data-mid="' + esc(req.id) + '" data-act="rejected" class="hwMemActionBtn px-2 py-1 rounded bg-rose-600 text-white font-bold">Reject</button>' +
             '</div></div>';
         });
       }
@@ -92,26 +136,35 @@
           var id = btn.getAttribute('data-mid');
           var act = btn.getAttribute('data-act');
           await supabaseClient.from('entity_memberships').update({ status: act }).eq('id', id);
-          if (typeof showToast === 'function') showToast('Member request ' + act + '!', 'success');
+          if (typeof showToast === 'function') showToast('Member ' + act + '!', 'success');
           refreshMembershipBox();
         });
       });
       return;
     }
-
     var myRows = cachedMemberships.filter(function (r) { return r.member_id === currentUser.id && r.status !== 'owner'; });
     var approvedRow = myRows.find(function (r) { return r.status === 'approved'; });
     var pendingRow = myRows.find(function (r) { return r.status === 'pending'; });
 
     if (approvedRow) {
-      inner.innerHTML = '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">✓ Member of ' + approvedRow.entity_name + '</div>';
+      var myPts = Number(pointsByUser[String(currentUser.id)] || 0);
+      inner.innerHTML =
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">✓ ' + esc(approvedRow.entity_name) + ' (' + myPts + ' pts)</div>' +
+          '<button type="button" id="hwLeaveEntityBtn" class="px-2 py-1 rounded bg-rose-600 text-white font-bold">Leave</button>' +
+        '</div>';
+      document.getElementById('hwLeaveEntityBtn').addEventListener('click', async function () {
+        await supabaseClient.from('entity_memberships').update({ status: 'removed' }).eq('id', approvedRow.id);
+        if (typeof showToast === 'function') showToast('Left ' + approvedRow.entity_name + '. Your points are safe!', 'success');
+        refreshMembershipBox();
+      });
     } else if (pendingRow) {
-      inner.innerHTML = '<div class="text-amber-700 font-bold">⏳ Join request pending approval from <span class="underline">' + pendingRow.entity_name + '</span></div>';
+      inner.innerHTML = '<div class="text-amber-700 font-bold">⏳ Join request pending approval from <span class="underline">' + esc(pendingRow.entity_name) + '</span></div>';
     } else if (cachedEntities.length === 0) {
       inner.innerHTML = '<div class="text-slate-500">No Teams or Organizations registered yet.</div>';
     } else {
       var opts = cachedEntities.map(function (ent) {
-        return '<option value="' + ent.id + '" data-name="' + ent.name + '" data-type="' + ent.type + '">' + ent.name + ' (' + ent.type.toUpperCase() + ')</option>';
+        return '<option value="' + esc(ent.id) + '" data-name="' + esc(ent.name) + '" data-type="' + esc(ent.type) + '">' + esc(ent.name) + ' (' + esc(ent.type.toUpperCase()) + ')</option>';
       }).join('');
       inner.innerHTML =
         '<select id="hwJoinEntitySelect" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 mb-2">' + opts + '</select>' +
@@ -121,14 +174,22 @@
         var sel = document.getElementById('hwJoinEntitySelect');
         var opt = sel.options[sel.selectedIndex];
         var myName = (typeof getDisplayNameForUser === 'function' ? getDisplayNameForUser() : '') || 'Hyderabad Citizen';
-        var res = await supabaseClient.from('entity_memberships').insert({
-          member_id: currentUser.id,
-          member_name: myName,
-          entity_id: sel.value,
-          entity_name: opt.getAttribute('data-name'),
-          entity_type: opt.getAttribute('data-type'),
-          status: 'pending'
-        });
+        var existing = myRows.find(function (r) { return r.entity_id === sel.value; });
+        var res;
+        if (existing) {
+          res = await supabaseClient.from('entity_memberships')
+            .update({ status: 'pending', member_name: myName })
+            .eq('id', existing.id);
+        } else {
+          res = await supabaseClient.from('entity_memberships').insert({
+            member_id: currentUser.id,
+            member_name: myName,
+            entity_id: sel.value,
+            entity_name: opt.getAttribute('data-name'),
+            entity_type: opt.getAttribute('data-type'),
+            status: 'pending'
+          });
+        }
         if (res && res.error) {
           if (typeof showToast === 'function') showToast(res.error.message, 'error');
         } else {
