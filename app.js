@@ -2149,9 +2149,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   function ensureFullMapIcon() {
-    const mapEl = document.getElementById('hyderabadMap');
-    if (!mapEl || document.getElementById('hydFullMapBtn')) return;
-    if (getComputedStyle(mapEl).position === 'static') mapEl.style.position = 'relative';
+  const oldBtn = document.getElementById('hydFullMapBtn');
+  if (oldBtn) oldBtn.remove();
+  return; // Purana duplicate button ab nahi banega
+}
 
     const btn = document.createElement('button');
     btn.id = 'hydFullMapBtn';
