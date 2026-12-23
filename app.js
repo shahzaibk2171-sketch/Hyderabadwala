@@ -2395,3 +2395,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }, 600);
 })();
+
+(function hideGetAppInsideApp() {
+  // Check karein ke user Installed PWA, TWA (Android APK), ya WebView mein hai ya nahi
+  const isStandalonePWA =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+
+  const isAndroidAPK =
+    document.referrer.includes('android-app://') ||
+    /wv|WebView/i.test(navigator.userAgent);
+
+  if (isStandalonePWA || isAndroidAPK) {
+    // 1. Top Navbar wala "Get App" button hide karein
+    const getAppBtn = document.getElementById('getAppBtn');
+    if (getAppBtn) {
+      getAppBtn.style.display = 'none';
+    }
+
+    // 2. Landing page wala "Download Android App (.APK)" link bhi hide karein
+    document.querySelectorAll('a[href$="Hyderabadwala.apk"]').forEach((link) => {
+      link.style.display = 'none';
+    });
+  }
+})();
