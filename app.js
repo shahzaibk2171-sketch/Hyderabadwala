@@ -1130,76 +1130,6 @@ function computeHeroStatsForPerson(userId, name) {
   return { reported, resolved };
 }
 
-function computeHeroStatsForPerson(userId, name) {
-  let reported = 0, resolved = 0;
-  const target = String(name || '').trim().toLowerCase();
-  allReports.forEach((r) => {
-    const matchU = userId && r.user_id && String(r.user_id) === String(userId);
-    const matchN = target && r.reporter_name && r.reporter_name.trim().toLowerCase() === target;
-    if (matchU || matchN) reported += 1;
-    if (isResolvedStatus(r.status) && (matchU || (target && r.resolved_by_name?.trim().toLowerCase() === target))) resolved += 1;
-  });
-  return { reported, resolved };
-}
-
-async function fetchVerifiedHeroStats(userId, name) {
-  let reported = 0, resolved = 0;
-  const target = String(name || '').trim().toLowerCase();
-
-  try {
-    const { data: rows, error } = await supabaseClient
-      .from('civic_reports')
-      .select('user_id, reporter_name, resolved_by_name, status');
-
-    if (!error && Array.isArray(rows)) {
-      rows.forEach((r) => {
-        const matchU = userId && r.user_id && String(r.user_id) === String(userId);
-        const matchN = target && r.reporter_name && r.reporter_name.trim().toLowerCase() === target;
-        const matchResolver = target && r.resolved_by_name && r.resolved_by_name.trim().toLowerCase() === target;
-
-        if (matchU || matchN) reported += 1;
-        if (isResolvedStatus(r.status) && (matchResolver || (matchU && !r.resolved_by_name))) {
-          resolved += 1;
-        }
-      });
-      return { reported, resolved };
-    }
-  } catch (e) {
-    console.warn('Supabase stats fetch fallback:', e);
-  }
-
-  return computeHeroStatsForPerson(userId, name);
-}
-
-async function fetchVerifiedHeroStats(userId, name) {
-  let reported = 0, resolved = 0;
-  const target = String(name || '').trim().toLowerCase();
-
-  try {
-    const { data: rows, error } = await supabaseClient
-      .from('civic_reports')
-      .select('user_id, reporter_name, resolved_by_name, status');
-
-    if (!error && Array.isArray(rows)) {
-      rows.forEach((r) => {
-        const matchU = userId && r.user_id && String(r.user_id) === String(userId);
-        const matchN = target && r.reporter_name && r.reporter_name.trim().toLowerCase() === target;
-        const matchResolver = target && r.resolved_by_name && r.resolved_by_name.trim().toLowerCase() === target;
-
-        if (matchU || matchN) reported += 1;
-        if (isResolvedStatus(r.status) && (matchResolver || (matchU && !r.resolved_by_name))) {
-          resolved += 1;
-        }
-      });
-      return { reported, resolved };
-    }
-  } catch (e) {
-    console.warn('Supabase stats fetch fallback:', e);
-  }
-
-  return computeHeroStatsForPerson(userId, name);
-}
-
 function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
@@ -1383,13 +1313,7 @@ async function openHeroCardModal() {
     return;
   }
 
- async function openHeroCardModal() {
-  if (!currentUser) {
-    showToast('Please Sign In to generate your verified Civic Hero Card.', 'warning');
-    openAuthModal();
-    return;
-  }
-
+  // Always fetch real verified points directly from Supabase (ignores Console tampering)
   const { data: freshProfile } = await supabaseClient
     .from('citizen_profiles')
     .select('points, full_name, home_zone')
@@ -1399,7 +1323,7 @@ async function openHeroCardModal() {
   const realPoints = Number(freshProfile?.points ?? currentProfile?.points ?? 0);
   const realName = freshProfile?.full_name || getDisplayNameForUser();
   const realTown = normalizeTown(freshProfile?.home_zone || currentProfile?.home_zone || 'Qasimabad');
-  const { reported, resolved } = await fetchVerifiedHeroStats(currentUser.id, realName);
+  const { reported, resolved } = computeHeroStatsForPerson(currentUser.id, realName);
 
   const { dataUrl, file } = await generateHeroCardPng({
     name: realName,
