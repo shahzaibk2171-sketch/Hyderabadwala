@@ -245,7 +245,7 @@
     var pts = Number((fp && fp.points) || (typeof currentProfile !== 'undefined' && currentProfile && currentProfile.points) || 0);
     var nm = (fp && fp.full_name) || (typeof getDisplayNameForUser === 'function' ? getDisplayNameForUser() : 'Hyderabad Partner');
     var tw = typeof normalizeTown === 'function' ? normalizeTown((fp && fp.home_zone) || 'Qasimabad') : 'Hyderabad';
-    var st = typeof computeHeroStatsForPerson === 'function' ? computeHeroStatsForPerson(currentUser.id, nm) : { reported: 0, resolved: 0 };
+    var st = typeof fetchVerifiedHeroStats === 'function' ? await fetchVerifiedHeroStats(currentUser.id, nm) : { reported: 0, resolved: 0 };
 
     var out = await makeCertificate(nm, pts, tw, st.reported, st.resolved, meta);
     currentHeroCardDataUrl = out.dataUrl;
