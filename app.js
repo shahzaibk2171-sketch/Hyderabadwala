@@ -6,6 +6,7 @@ if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
 const SUPABASE_URL = 'https://qhezsqaopvuiidqbhrbt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_1AIp_EuB4RBRC2IMWGu0xg_GbgssANS';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+window.supabaseClient = supabaseClient;
 
 const isAppMode = window.matchMedia('(display-mode: standalone)').matches ||
   new URLSearchParams(window.location.search).get('app') === '1';
