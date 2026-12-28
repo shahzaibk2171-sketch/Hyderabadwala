@@ -4,7 +4,7 @@ const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './logo.jpg?v=1'
+  './logo.png',
   './entity-certificate.js'
 ];
 
