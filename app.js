@@ -3,11 +3,9 @@ if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
   console.log = function() {};
   console.warn = function() {};
 }
-var SUPABASE_URL = 'https://supabase.co';
-var SUPABASE_KEY = 'sb_publishable_1AIp_EuB4RBRC2IMWGu0xg_GbgssANS';
-var supabaseLib = window.supabase || (typeof supabase !== 'undefined' ? supabase : null);
-var supabaseClient = supabaseLib ? supabaseLib.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-window.supabaseClient = supabaseClient;
+const SUPABASE_URL = 'https://qhezsqaopvuiidqbhrbt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_1AIp_EuB4RBRC2IMWGu0xg_GbgssANS';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const isAppMode = window.matchMedia('(display-mode: standalone)').matches ||
   new URLSearchParams(window.location.search).get('app') === '1';
 
