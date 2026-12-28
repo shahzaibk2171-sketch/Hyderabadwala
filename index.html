@@ -12,9 +12,8 @@
   <meta property="og:image:width" content="512" />
   <meta property="og:image:height" content="512" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:image" content="https://hyderabadwala.vercel.app" />
+  <meta name="twitter:image" content="https://vercel.app" />
 
-  </script>
   <title>Hyderabadwala — Independent Civic Platform for Hyderabad, Sindh</title>
   <meta name="description" content="See a problem. Report it. Track what happens. Independent civic platform for Hyderabad, Sindh with AI + Founder anti-fake verification." />
   <meta name="theme-color" content="#059669" />
@@ -30,10 +29,8 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link href="https://unpkg.com" rel="stylesheet" />
-<script src="https://unpkg.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com" crossorigin=""></script>
+  <script src="https://jsdelivr.net"></script>
   <link rel="stylesheet" href="./style.css" />
 <link href="./maplibre-gl.css" rel="stylesheet" />
 <script src="./maplibre-gl.js"></script>
@@ -677,24 +674,20 @@
     </div>
   </div>
 
-  <div id="toastContainer" class="fixed bottom-20 lg:bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-    <script src="./app.js"></script>
-    <script>
-      var vNow = Date.now();
-      var certScript = document.createElement('script');
-      certScript.src = './entity-certificate.js?v=' + vNow;
-      document.body.appendChild(certScript);
+    <div id="toastContainer" class="fixed bottom-20 lg:bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-      var commScript = document.createElement('script');
-      commScript.src = './community-features.js?v=' + vNow;
-      document.body.appendChild(commScript);
+  <script src="./app.js"></script>
+  </script>
+  <script src="./community-features.js"></script>
 
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').then(r => r.update()).catch(() => {});
-        });
-      }
-    </script>
-  </body>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then(r => r.update()).catch(() => {});
+      });
+    }
+  </script>
+</body>
 </html>
+
 
