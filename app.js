@@ -48,6 +48,7 @@ let pickerMap = null;
 let pickerMarker = null;
 
 let currentUser = null;
+  window.currentUser = currentUser;
 let currentProfile = null;
 let isGuestMode = localStorage.getItem('hyderabadwala_guest') === '1';
 let authModalMode = 'login';
@@ -422,6 +423,7 @@ function readFeedCache() {
 
 /* Auth & Citizen Profiles */
 async function syncUserSession(session) {
+    window.currentUser = currentUser;
   currentUser = session?.user || null;
   if (!currentUser) {
     currentProfile = null;
