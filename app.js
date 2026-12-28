@@ -6,7 +6,6 @@ if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
 const SUPABASE_URL = 'https://qhezsqaopvuiidqbhrbt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_1AIp_EuB4RBRC2IMWGu0xg_GbgssANS';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-window.supabaseClient = supabaseClient;
 
 const isAppMode = window.matchMedia('(display-mode: standalone)').matches ||
   new URLSearchParams(window.location.search).get('app') === '1';
@@ -48,7 +47,6 @@ let pickerMap = null;
 let pickerMarker = null;
 
 let currentUser = null;
-  window.currentUser = currentUser;
 let currentProfile = null;
 let isGuestMode = localStorage.getItem('hyderabadwala_guest') === '1';
 let authModalMode = 'login';
@@ -423,7 +421,6 @@ function readFeedCache() {
 
 /* Auth & Citizen Profiles */
 async function syncUserSession(session) {
-    window.currentUser = currentUser;
   currentUser = session?.user || null;
   if (!currentUser) {
     currentProfile = null;
@@ -2397,28 +2394,4 @@ document.addEventListener('DOMContentLoaded', async () => {
       else if (markers3D.length === 0 && Array.isArray(allReports) && allReports.length > 0) render3DPins();
     }
   }, 600);
-})();
-
-(function hideGetAppInsideApp() {
-  // Check karein ke user Installed PWA, TWA (Android APK), ya WebView mein hai ya nahi
-  const isStandalonePWA =
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.navigator.standalone === true;
-
-  const isAndroidAPK =
-    document.referrer.includes('android-app://') ||
-    /wv|WebView/i.test(navigator.userAgent);
-
-  if (isStandalonePWA || isAndroidAPK) {
-    // 1. Top Navbar wala "Get App" button hide karein
-    const getAppBtn = document.getElementById('getAppBtn');
-    if (getAppBtn) {
-      getAppBtn.style.display = 'none';
-    }
-
-    // 2. Landing page wala "Download Android App (.APK)" link bhi hide karein
-    document.querySelectorAll('a[href$="Hyderabadwala.apk"]').forEach((link) => {
-      link.style.display = 'none';
-    });
-  }
 })();
